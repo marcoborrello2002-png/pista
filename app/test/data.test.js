@@ -38,3 +38,11 @@ test('una seduta reale si costruisce a ogni livello', () => {
     assert.ok(ses.steps.every(x => x.label));
   }
 });
+
+test('cervicale ed elasticità: ogni slot punta a un esercizio esistente', () => {
+  for (const g of D.goals.filter(x => x.id === 'cervicale' || x.id === 'elasticita'))
+    g.slots.forEach(sl => assert.ok((sl.neck ? D.neck : D.flex).some(x => x.id === (sl.neck || sl.flex)), g.id + ' ' + JSON.stringify(sl)));
+  const L = require('../src/logic.js');
+  const w = L.libraryWorkout('elasticita', 10, L.defaultState(), D, {});
+  assert.equal(w.steps[0].label, w.steps[1].label, 'ogni allungamento ripetuto 2 volte');
+});

@@ -133,8 +133,114 @@ function render() {
   const h = state.log.slice(-12).reverse();
   $('hist').innerHTML = h.length ? h.map(e => `<li><span>${esc(tname(e))}${e.name && e.t !== 'libreria' ? ': ' + esc(e.name) : e.name ? ': ' + esc(e.name) : ''}<br><span class="mut small">${esc(dlabel(e.d))}</span></span><span class="num">${e.min ? e.min + "'" : e.dur ? esc(e.dur) + "'" : ''}</span></li>`).join('')
     : '<li class="mut">Ancora niente. La prima seduta è la più importante.</li>';
+  renderDaily(now); renderRecap(now); renderForma(now); renderWeight(); renderSteps(now);
   $('bVoice').textContent = { iphone: 'Voce: iPhone', claude: 'Voce: Claude', off: 'Voce: spenta' }[vmode()];
   noteSave();
+}
+
+
+// ---------- v3: ogni giorno, riepilogo, forma, peso, passi ----------
+const fmtN = n => n == null ? '–' : n.toLocaleString('it-IT');
+function spark(vals, cls) {
+  if (vals.length < 2) return '';
+  const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * 100},${28 - ((v - mn) / r) * 24}`).join(' ');
+  return `<svg class="spark ${cls || ''}" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function startLib(goal, mins) {
+  const w = L.libraryWorkout(goal, mins, state, D, { equip: state.lastEquip });
+  openPlayer('libreria', w, 0, w.steps[0].secs, false);
+}
+function renderDaily(now) {
+  const today = L.localDate(now), done = g => state.log.some(e => e.t === 'libreria' && e.goal === g && e.d === today);
+  $('daily').innerHTML = [['cervicale', 'Cervicale', 'collo, scapole, dorso'], ['elasticita', 'Elasticità', 'allungamenti principali']].map(([g, t, d]) =>
+    `<button class="day ${done(g) ? 'ok' : ''}" data-dg="${g}"><b>${t} · 10'</b><span class="small mut">${done(g) ? 'fatto oggi' : d}</span></button>`).join('');
+  $('daily').querySelectorAll('[data-dg]').forEach(b => b.onclick = () => startLib(b.dataset.dg, 10));
+}
+function renderRecap(now) {
+  const r = L.weekRecap(state, now), el = $('recap');
+  if (!r || state.recapSeen === r.from) { el.hidden = true; return; }
+  el.hidden = false;
+  const rows = [[r.minutes + "'", 'minuti di corsa e cammino'], [r.sessions, r.sessions === 1 ? 'seduta' : 'sedute'], [r.stretch, 'allungamenti e cervicale']];
+  if (r.stepsAvg != null) rows.push([fmtN(r.stepsAvg), 'passi al giorno']);
+  if (r.weightDelta != null) rows.push([(r.weightDelta > 0 ? '+' : '') + r.weightDelta.toLocaleString('it-IT') + ' kg', 'peso']);
+  const msg = r.minutes >= 150 ? 'Obiettivo dei 150 minuti raggiunto. Ottimo.' : r.sessions >= 2 ? 'Due sedute fatte: la costanza è quello che conta.' : 'Questa settimana si riparte: anche una seduta e qualche camminata fanno la differenza.';
+  el.innerHTML = `<p class="mut small" style="margin:0">Settimana dal ${esc(dlabel(r.from))} al ${esc(dlabel(r.to))}</p><h2>La tua settimana</h2>
+    <div class="rc">${rows.map(([n, t]) => `<div><span class="num">${esc(n)}</span><span class="small mut">${esc(t)}</span></div>`).join('')}</div>
+    <p style="margin:10px 0 12px">${msg}</p><button class="btn" id="rcOk">Ok, chiudi</button>`;
+  $('rcOk').onclick = () => { state.recapSeen = r.from; save(); render(); };
+}
+function renderForma(now) {
+  const f = L.formaScore(state, D, now), t = L.autoTest(state, D, now), hist = (state.forma || []).map(x => x.score);
+  const prev = (state.forma || []).filter(x => x.w <= L.localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 28))).pop();
+  const delta = prev ? f.score - prev.score : null;
+  const coreTxt = t.core.secs ? `${t.core.name} (${t.core.target})` : t.core.name;
+  const rows = [['Corsa più lunga', t.runMax ? fmt(t.runMax).replace(/:00$/, '') + ' min di fila' : 'ancora da fare'], ['Gambe', t.legs], ['Spinta', t.push], ['Addome', coreTxt], ['Schiena', t.back],
+    ['Allungamenti in 4 settimane', t.stretch4w + (t.stretch4w === 1 ? ' volta' : ' volte')], ['Passi medi', t.stepsAvg != null ? fmtN(t.stepsAvg) + ' al giorno' : 'collega Salute']];
+  const part = (n, v) => `<div class="pp"><span class="small">${n}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div></div>`;
+  $('forma').innerHTML = `<div class="fh"><div><span class="num big">${f.score}</span><span class="mut small"> su 100</span><br><span class="small ${delta > 0 ? 'up' : 'mut'}">${delta == null ? 'Si aggiorna da sola con quello che fai' : (delta >= 0 ? '+' : '') + delta + ' rispetto a 4 settimane fa'}</span></div>${spark(hist, 'tar')}</div>
+    <div class="parts">${part('Forza', f.parts.strength)}${part('Corsa', f.parts.run)}${part('Costanza', f.parts.consistency)}${part('Elasticità', f.parts.flex)}</div>
+    <p class="mut small" style="margin:14px 0 4px">Il tuo test di forma, compilato dall'app</p>
+    <table class="tt">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
+}
+function renderWeight() {
+  const ws = state.weights || [], t = L.weightTrend(ws);
+  $('peso').innerHTML = t ? `<div class="fh"><div><span class="num big">${t.trend.toLocaleString('it-IT')}</span><span class="mut small"> kg di tendenza</span><br>
+      <span class="small ${t.lostPct > 0 ? 'up' : 'mut'}">${t.lostPct > 0 ? '−' + t.lostPct.toLocaleString('it-IT') + '% dall\'inizio' : 'Partenza: ' + t.start.toLocaleString('it-IT') + ' kg'}</span></div>${spark(ws.map(x => x.kg), 'sl')}</div>
+      <p class="small" style="margin:12px 0 4px">Traguardo 5%: <b>${t.target.toLocaleString('it-IT')} kg</b> · ${t.toTargetPct}% della strada</p><div class="bar"><i style="width:${t.toTargetPct}%"></i></div>
+      <p class="mut small">Ultima pesata ${esc(dlabel(ws[ws.length - 1].d))}: ${t.last.toLocaleString('it-IT')} kg. La tendenza smussa gli sbalzi di tutti i giorni.</p>
+      <button class="btn" id="bW">Pesati</button>`
+    : `<p style="margin-top:0">Pesati una volta a settimana, la mattina appena alzato. L'app mostra la tendenza e il traguardo del 5%, il primo traguardo che fa davvero bene alla salute.</p><button class="btn" id="bW">Prima pesata</button>`;
+  $('bW').onclick = weightSheet;
+}
+function weightSheet() {
+  const last = (state.weights || []).slice(-1)[0];
+  sheet(`<h3>Pesata di oggi</h3><p class="mut small">Meglio sempre alla stessa ora, la mattina. Resta solo su questo telefono.</p>
+    <div style="display:flex;gap:10px;align-items:center;margin:14px 0"><input id="kg" type="text" inputmode="decimal" placeholder="${last ? esc(last.kg.toLocaleString('it-IT')) : '85,0'}" style="font:600 28px/1 Barlow,sans-serif;width:140px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><span class="num" style="font-size:24px">kg</span></div>
+    <button class="btn main" id="kgOk">Salva</button><p class="small" id="kgMsg"></p>`);
+  $('kg').focus();
+  $('kgOk').onclick = () => {
+    const before = (state.weights || []).length, prevSame = (state.weights || []).some(x => x.d === L.localDate(new Date()));
+    const ns = L.addWeight(state, $('kg').value, new Date());
+    if (ns === state) { $('kgMsg').textContent = 'Scrivi un peso valido, per esempio 84,6.'; return; }
+    state = ns; save(); render(); closeSheet();
+  };
+}
+function renderSteps(now) {
+  const wk = L.stepsWeek(state, now), today = wk[wk.length - 1], mx = Math.max(10000, ...wk.map(x => x.steps)), any = wk.some(x => x.has);
+  $('passi').innerHTML = (any ? `<div class="fh"><div><span class="num big">${fmtN(today.has ? today.steps : null)}</span><span class="mut small"> passi oggi</span>${today.km ? `<br><span class="small mut">${today.km.toLocaleString('it-IT')} km</span>` : ''}</div></div>
+      <div class="bars">${wk.map(x => `<div><i style="height:${Math.round(x.steps / mx * 100)}%" class="${x.steps >= 8000 ? 'hit' : ''}"></i><span>${DAYS[new Date(...x.d.split('-').map((v, i) => i === 1 ? v - 1 : +v)).getDay()]}</span></div>`).join('')}</div>
+      <p class="mut small">La linea è a 8.000 passi. I passi non contano nei 150 minuti: quelli sono per la camminata veloce.</p>`
+    : `<p style="margin-top:0">I passi arrivano dall'app Salute dell'iPhone tramite un Comando Rapido. Si imposta una volta sola, ci vogliono 5 minuti.</p>`)
+    + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bImp">Importa da Salute</button><button class="btn" id="bHow">${any ? 'Come funziona' : 'Impostalo ora'}</button></div><p class="small" id="impMsg"></p>`;
+  $('bImp').onclick = importSteps; $('bHow').onclick = howSheet;
+}
+function applySteps(text, where) {
+  const list = L.parseHealth(text, new Date());
+  if (!list.length) { $(where).textContent = 'Non trovo passi negli appunti. Hai eseguito il comando "Pista passi"?'; return false; }
+  state = L.mergeSteps(state, list); state = L.recordForma(state, D, new Date()); save(); render();
+  const m = $(where); if (m) m.textContent = `Importati ${list.length} ${list.length === 1 ? 'giorno' : 'giorni'} di passi.`;
+  return true;
+}
+function importSteps() {
+  if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => applySteps(t, 'impMsg'), () => howSheet(true));
+  else howSheet(true);
+}
+function howSheet(pasteFirst) {
+  sheet(`<h3>Passi da Salute</h3>
+    ${pasteFirst === true ? '<p class="small">Non riesco a leggere gli appunti: incolla qui il testo copiato dal comando.</p>' : ''}
+    <textarea id="hp" placeholder="Incolla qui (tieni premuto → Incolla)"></textarea><button class="btn" id="hpOk" style="margin-top:8px">Importa</button><p class="small" id="hpMsg"></p>
+    <p class="mut small">Una volta sola, nell'app <b>Comandi</b> dell'iPhone. I nomi delle voci possono cambiare un po' tra le versioni di iOS.</p>
+    <ol class="how">
+      <li>Tocca <b>+</b> e chiama il comando <b>Pista passi</b>.</li>
+      <li>Aggiungi <b>Trova campioni di salute</b>: tipo <b>Passi</b>, filtro <b>Data inizio è negli ultimi 7 giorni</b>, <b>Raggruppa per: Giorno</b>.</li>
+      <li>Aggiungi <b>Ripeti con ogni elemento</b>. Dentro: <b>Formatta data</b> con la <b>Data inizio</b> dell'elemento, formato personalizzato <b>yyyy-MM-dd</b>, poi <b>Testo</b>: la data formattata, un punto e virgola <b>;</b> e il <b>Valore</b> dell'elemento.</li>
+      <li>Dopo il ripeti aggiungi <b>Combina testo</b> con <b>Nuove righe</b>, poi <b>Copia negli appunti</b>.</li>
+      <li>Facoltativo: <b>Automazione → Ora del giorno</b>, per esempio alle 21:30, <b>Esegui subito</b> → Pista passi.</li>
+      <li>Quando apri Pista tocca <b>Importa da Salute</b>, poi <b>Incolla</b>.</li>
+    </ol>
+    <p class="mut small"><b>Versione semplice</b>, solo i passi di oggi: Trova campioni di salute (Passi, Data inizio è oggi) → Calcola statistiche: Somma → Copia negli appunti.</p>`);
+  $('hpOk').onclick = () => { if (applySteps($('hp').value, 'hpMsg')) setTimeout(closeSheet, 900); };
 }
 
 // ---------- fogli ----------
@@ -161,15 +267,22 @@ function launch(o) {
   const ses = L.buildSession(state, D, o);
   openPlayer('seduta', ses, 0, ses.steps[0].secs, false);
 }
+let energy = 'normale';
 function startSheet(type, recType) {
-  sheet(`<h3>Dove ti alleni oggi?</h3><p class="mut">Serve per scegliere gli esercizi. Senza attrezzi va benissimo.</p>
+  const E = [['stanco', 'Stanco', 'un giro in meno'], ['normale', 'Normale', 'come previsto'], ['carico', 'Carico', 'un giro in più']];
+  sheet(`<h3>Come ti senti oggi?</h3><p class="mut small">La corsa resta quella del percorso: cambia solo il circuito.</p>
+    <div class="seg dur" id="en">${E.map(([k, t, d]) => `<button data-e="${k}" aria-pressed="${k === energy}"><b>${t}</b><br><span class="small" style="font-weight:400">${d}</span></button>`).join('')}</div>
+    <h3 style="margin-top:20px">Dove ti alleni?</h3><p class="mut">Serve per scegliere gli esercizi. Senza attrezzi va benissimo.</p>
     ${state.sessionsDone === 0 ? '<p class="small">Prima volta: corri piano, il ritmo giusto è quello in cui riesci ancora a parlare. Se non l\'hai già fatto, senti il medico prima di iniziare a correre.</p>' : ''}
     <div class="opts"><button class="opt" data-eq="0"><b>Ovunque, senza niente</b><span class="mut small">Solo corpo libero</span></button>
     <button class="opt" data-eq="1"><b>Parco con panchine o sbarra</b><span class="mut small">Aggiunge squat bulgaro, rematore alla sbarra e simili</span></button></div>
     <p class="mut small" style="margin-top:14px">Durante la seduta tieni il telefono acceso: col lucchetto in alto lo blocchi contro i tocchi in tasca.</p>`);
+  $('sheetIn').querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    energy = b.dataset.e; $('en').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
   $('sheetIn').querySelectorAll('[data-eq]').forEach(b => b.onclick = () => {
     closeSheet(); state.lastEquip = b.dataset.eq === '1';
-    launch({ type, circuitOf: recType || type, equip: state.lastEquip });
+    launch({ type, circuitOf: recType || type, equip: state.lastEquip, energy });
   });
 }
 let libMins = 15;
@@ -244,8 +357,9 @@ function feedbackSheet(plan, mode) {
   const commit = () => {
     const before = JSON.parse(JSON.stringify(state.moves)), now = new Date();
     state = L.applyFeedback(state, fb, maxLevels);
-    if (lib) state = { ...state, log: [...state.log, { t: 'libreria', d: L.localDate(now), min: aer, dur: Math.round(L.estSecs(plan.steps) / 60), name: plan.title, moves }] };
-    else state = L.completeSession(state, aer, now, { type: plan.type, moves: L.sessionMoves(plan), runFb: hasRun ? runFb : undefined });
+    if (lib) state = { ...state, log: [...state.log, { t: 'libreria', d: L.localDate(now), min: aer, dur: Math.round(L.estSecs(plan.steps) / 60), name: plan.title, moves, goal: plan.goal }] };
+    else state = L.completeSession(state, aer, now, { type: plan.type, moves: L.sessionMoves(plan), runFb: hasRun ? runFb : undefined, runMax: plan.steps.reduce((m, x) => x.kind === 'run' ? Math.max(m, x.secs) : m, 0) });
+    state = L.recordForma(state, D, now);
     save(); render();
     return L.MOVES.filter(m => state.moves[m].level > before[m].level).map(m => `${MOVE_NAMES[m]}: si passa a ${D.moves[m][state.moves[m].level].name}`);
   };
@@ -332,7 +446,7 @@ function drawStep() {
   const s = cur(), n = P.plan.steps[P.idx + 1];
   $('pl').dataset.k = s.kind;
   const timed = !!s.secs, isBreath = s.kind === 'breath';
-  let kind = KIND[s.kind] + (s.kind === 'exercise' ? ` · giro ${s.round} di ${s.rounds}` : '');
+  let kind = (s.tag || KIND[s.kind]) + (s.kind === 'exercise' && s.round ? ` · giro ${s.round} di ${s.rounds}` : '');
   if (isBreath) kind = `${esc(P.plan.title)} · ${s.cycle} di ${s.cycles}`;
   $('pMid').innerHTML = isBreath
     ? `<div class="plKind">${kind}</div><div class="orb" id="orb"></div><h2 class="plLabel">${esc(s.label)}</h2><div class="num plTarget" id="pT"></div>`
@@ -423,6 +537,7 @@ if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'htt
 const local = lsGet();
 if (valid(local)) state = local;
 try { localStorage.setItem(LS + '.t', '1'); localStorage.removeItem(LS + '.t'); where = 'local'; } catch (e) { }
+state = L.recordForma(state, D, new Date());
 render();
 connect();
 if ('speechSynthesis' in window) try { speechSynthesis.onvoiceschanged = () => { voice = null; }; } catch (e) { }

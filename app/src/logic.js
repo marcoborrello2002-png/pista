@@ -124,6 +124,8 @@
       rounds = t.moves.length === MOVES.length ? (early ? 1 : 2) : (early ? 3 : 4);
       title = type === 'circuito' ? 'Solo circuito · ' + t.title.split('· ')[1] : t.title;
     }
+    if (opts.energy === 'stanco') rounds = Math.max(1, rounds - 1);
+    else if (opts.energy === 'carico' && rounds) rounds += 1;
     if (type !== 'circuito') steps = steps.concat(rs);
     else steps.push(...data.mobility.slice(0, 3).map(mobStep));
     steps = steps.concat(circuitSteps(state, data, moves, rounds, equip));
@@ -198,6 +200,9 @@
         st = { kind: 'exercise', label: c.name, secs: cardioLv[0], target: cardioLv[0] + '"', note: c.cue }; rest = cardioLv[1];
       } else if (slot.mob) {
         st = mobStep(data.mobility.find(x => x.id === slot.mob));
+      } else if (slot.neck || slot.flex) {
+        st = mobStep(slot.neck ? data.neck.find(x => x.id === slot.neck) : data.flex.find(x => x.id === slot.flex));
+        if (goal.tag) st.tag = goal.tag;
       } else if (slot.stretch) {
         const s = data.stretchSessions.find(x => x.id === slot.stretch);
         st = mobStep(s.items[Math.floor(i / goal.slots.length) % s.items.length]);
@@ -257,17 +262,131 @@
     }
     return {
       ...state, runIdx: state.runIdx + step, runEasy, sessionsDone: state.sessionsDone + (circ ? 1 : 0), active: null,
-      log: [...state.log, { t: 'seduta', d: localDate(now), min, type: info.type, moves: info.moves || [] }],
+      log: [...state.log, { t: 'seduta', d: localDate(now), min, type: info.type, moves: info.moves || [], ...(info.runMax ? { runMax: info.runMax } : {}) }],
     };
   }
   function addWalk(state, min, now) {
     return { ...state, log: [...state.log, { t: 'cammino', d: localDate(now), min }] };
   }
 
+
+  // ---- peso ----
+  function addWeight(state, kg, now) {
+    const v = typeof kg === 'number' ? kg : parseFloat(String(kg).replace(',', '.'));
+    if (!isFinite(v) || v < 30 || v > 300) return state;
+    const d = localDate(now), w = (state.weights || []).filter(x => x.d !== d);
+    w.push({ d, kg: Math.round(v * 10) / 10 }); w.sort((a, b) => (a.d < b.d ? -1 : 1));
+    return { ...state, weights: w };
+  }
+  function weightTrend(ws) {
+    if (!ws || !ws.length) return null;
+    let tr = ws[0].kg; ws.slice(1).forEach(x => { tr = tr * 0.6 + x.kg * 0.4; });
+    const start = ws[0].kg, target = Math.round(start * 0.95 * 10) / 10;
+    const lostPct = (start - tr) / start * 100;
+    return { start, last: ws[ws.length - 1].kg, trend: Math.round(tr * 10) / 10, target, lostPct: Math.round(lostPct * 10) / 10,
+      toTargetPct: Math.max(0, Math.min(100, Math.round((start - tr) / (start - target) * 100))) };
+  }
+
+  // ---- passi (testo dal Comando Rapido di Salute) ----
+  function num(tok, isSteps) {
+    if (isSteps && /^\d{1,3}([.,]\d{3})+$/.test(tok)) return parseInt(tok.replace(/[.,]/g, ''), 10);
+    const v = parseFloat(tok.replace(',', '.'));
+    return isSteps ? Math.round(v) : Math.round(v * 10) / 10;
+  }
+  function parseHealth(text, now) {
+    const out = [], lines = String(text || '').split(/[\n\r|]+/);
+    lines.forEach(line => {
+      let d = null, rest = line;
+      const iso = line.match(/(\d{4})-(\d{2})-(\d{2})/), it = line.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (iso) { d = `${iso[1]}-${iso[2]}-${iso[3]}`; rest = line.replace(iso[0], ' '); }
+      else if (it) { d = `${it[3]}-${pad(+it[2])}-${pad(+it[1])}`; rest = line.replace(it[0], ' '); }
+      if (!d) return;
+      const toks = rest.match(/\d[\d.,]*/g) || [];
+      if (!toks.length) return;
+      const steps = num(toks[0], true);
+      if (!(steps >= 0 && steps < 200000)) return;
+      out.push({ d, steps, km: toks[1] ? num(toks[1], false) : null });
+    });
+    if (!out.length) {
+      const only = String(text || '').trim();
+      if (/^\d[\d.,]*$/.test(only)) out.push({ d: localDate(now), steps: num(only, true), km: null });
+    }
+    return out;
+  }
+  function mergeSteps(state, list) {
+    const st = { ...(state.steps || {}) };
+    list.forEach(x => { st[x.d] = { steps: x.steps, km: x.km }; });
+    const keys = Object.keys(st).sort(); keys.slice(0, Math.max(0, keys.length - 90)).forEach(k => delete st[k]);
+    return { ...state, steps: st };
+  }
+  function stepsWeek(state, now) {
+    const out = [];
+    for (let i = 6; i >= 0; i--) {
+      const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), d = localDate(x), v = (state.steps || {})[d];
+      out.push({ d, steps: v ? v.steps : 0, km: v ? v.km : null, has: !!v });
+    }
+    return out;
+  }
+
+  // ---- forma: indice e test compilati in automatico ----
+  const FLEX_GOALS = ['mobilita', 'scarico', 'cervicale', 'elasticita'];
+  const isFlex = e => e.t === 'stretch' || (e.t === 'libreria' && FLEX_GOALS.includes(e.goal));
+  function since(log, now, days) {
+    const from = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)), to = localDate(now);
+    return (log || []).filter(e => e.d >= from && e.d <= to);
+  }
+  function formaScore(state, data, now) {
+    const strength = MOVES.reduce((a, m) => a + Math.min(1, state.moves[m].level / Math.max(1, data.moves[m].length - 1)), 0) / MOVES.length;
+    const run = Math.min(1, state.runIdx / C25K_LEN);
+    const l28 = since(state.log, now, 28);
+    let consistency = Math.min(1, l28.reduce((a, e) => a + (e.min || 0), 0) / 4 / 150);
+    const wk = stepsWeek(state, now).filter(x => x.has);
+    if (wk.length) consistency = 0.7 * consistency + 0.3 * Math.min(1, wk.reduce((a, x) => a + x.steps, 0) / wk.length / 8000);
+    const flex = Math.min(1, l28.filter(isFlex).length / 8);
+    const score = Math.round(strength * 30 + run * 30 + consistency * 25 + flex * 15);
+    return { score, parts: { strength, run, consistency, flex } };
+  }
+  function autoTest(state, data, now) {
+    const lv = m => data.moves[m][Math.min(state.moves[m].level, data.moves[m].length - 1)];
+    const wk = stepsWeek(state, now).filter(x => x.has);
+    return {
+      runMax: (state.log || []).reduce((a, e) => Math.max(a, e.runMax || 0), 0),
+      legs: lv('gambe').name, push: lv('spinta').name, core: lv('core'), back: lv('schiena').name,
+      stretch4w: since(state.log, now, 28).filter(isFlex).length,
+      stepsAvg: wk.length ? Math.round(wk.reduce((a, x) => a + x.steps, 0) / wk.length) : null,
+    };
+  }
+  function recordForma(state, data, now) {
+    const w = mondayOf(now), score = formaScore(state, data, now).score;
+    const f = (state.forma || []).filter(x => x.w !== w); f.push({ w, score }); f.sort((a, b) => (a.w < b.w ? -1 : 1));
+    return { ...state, forma: f.slice(-52) };
+  }
+
+  // ---- riepilogo della settimana scorsa ----
+  function weekRecap(state, now) {
+    const m = parseD(mondayOf(now));
+    const fromD = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7), toD = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 1);
+    const from = localDate(fromD), to = localDate(toD);
+    const ent = (state.log || []).filter(e => e.d >= from && e.d <= to);
+    const ws = (state.weights || []).filter(x => x.d >= from && x.d <= to);
+    if (!ent.length && !ws.length) return null;
+    const days = Object.entries(state.steps || {}).filter(([d]) => d >= from && d <= to);
+    let weightDelta = null;
+    if (ws.length >= 2) weightDelta = ws[ws.length - 1].kg - ws[0].kg;
+    else if (ws.length === 1) { const prev = (state.weights || []).filter(x => x.d < from).pop(); if (prev) weightDelta = ws[0].kg - prev.kg; }
+    return {
+      from, to, minutes: ent.reduce((a, e) => a + (e.min || 0), 0), sessions: ent.filter(e => e.t === 'seduta').length,
+      stretch: ent.filter(isFlex).length,
+      stepsAvg: days.length ? Math.round(days.reduce((a, [, v]) => a + v.steps, 0) / days.length) : null,
+      weightDelta: weightDelta === null ? null : Math.round(weightDelta * 10) / 10,
+    };
+  }
+
   const api = {
     MOVES, C25K_LEN, c25kRun, defaultState, applyFeedback, buildSession, aerobicMinutes,
     catchUp, localDate, mondayOf, weekMinutes, weekSessions, completeSession, addWalk,
     TYPES, recommend, sessionMoves, libraryWorkout, estSecs, daysBetween,
+    addWeight, weightTrend, parseHealth, mergeSteps, stepsWeek, formaScore, autoTest, recordForma, weekRecap, FLEX_GOALS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;

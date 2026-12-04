@@ -72,6 +72,27 @@ button:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
 .quick button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 2px;display:grid;justify-items:center;gap:4px;font-weight:600;font-size:14px}
 .quick svg{width:28px;height:28px}
 </style>
+<style>
+.recap{margin-bottom:14px;background:var(--sl2);border-color:transparent}
+.recap h2{font-size:26px;margin:2px 0 10px}
+.rc{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+.rc div{display:grid}.rc .num{font-size:26px;color:var(--sl)}
+.daily{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:-12px 0 26px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;display:grid;gap:2px}
+.day.ok{border-color:var(--tar);background:var(--tar2)}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.big{font-size:48px}.up{color:var(--tar);font-weight:600}
+.spark{width:44%;height:44px;flex:none}.spark.tar{color:var(--tar)}.spark.sl{color:var(--sl)}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:14px}
+.pp{display:grid;gap:4px}.pp .bar{grid-column:auto}
+.tt{width:100%;border-collapse:collapse;font-size:15px}.tt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}.tt td:last-child{text-align:right;font-weight:600;padding-left:12px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:120px;margin:14px 0 6px;position:relative;background:linear-gradient(to top,transparent calc(80% - 1px),var(--line) calc(80% - 1px),var(--line) 80%,transparent 80%)}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{display:block;width:70%;background:var(--sl);border-radius:6px 6px 2px 2px;min-height:2px}.bars i.hit{background:var(--tar)}
+.bars span{font-size:12px;color:var(--mut)}
+.how{padding-left:20px;font-size:15px}.how li{margin:6px 0}
+</style>
+<section class="card recap" id="recap" hidden></section>
 <section class="card next" id="next"></section>
 <div class="quick">
   <button id="qLib"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tar)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Libreria</button>
@@ -95,6 +116,13 @@ button:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
 .hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .hist .num{font-size:20px;white-space:nowrap}
 </style>
+<div class="daily" id="daily"></div>
+<h2 class="sec">La tua forma</h2>
+<div class="card" id="forma"></div>
+<h2 class="sec">Peso</h2>
+<div class="card" id="peso"></div>
+<h2 class="sec">Passi</h2>
+<div class="card" id="passi"></div>
 <h2 class="sec">Il percorso di corsa</h2>
 <div class="card"><div id="runTxt"></div><div class="dots" id="dots"></div><p class="mut small" style="margin:6px 0 0">27 uscite dal camminare a 30 minuti di corsa continua, poi si va oltre.</p></div>
 <h2 class="sec">I tuoi livelli</h2>
@@ -244,6 +272,7 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
     { name: 'Femorali', secs: 40, cue: 'Gambe tese, piegati in avanti dalle anche con la schiena lunga. Senza molleggiare.' },
     { name: 'Flessore anca destro', secs: 30, cue: 'Affondo basso col ginocchio destro a terra, spingi il bacino avanti.' },
     { name: 'Flessore anca sinistro', secs: 30, cue: 'Cambia lato: ginocchio sinistro a terra, bacino avanti.' },
+    { name: 'Collo: orecchio verso la spalla', secs: 40, cue: 'Seduto o in piedi, spalle basse, porta piano l\'orecchio verso la spalla. A metà cambia lato.' },
     { name: 'Petto al palo o al muro', secs: 30, cue: 'Avambraccio appoggiato a un palo o muro, ruota piano il busto dall\'altra parte. Poi cambia lato a metà.' },
   ];
 
@@ -315,6 +344,45 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
     { id: 'pugni', name: 'Pugni avanti veloci', cue: 'Gambe semipiegate, pugni rapidi alternati davanti a te. Addome stretto.' },
   ];
 
+
+  // Cervicale: collo profondo, scapole e dorso. Tutto lento, mai nel dolore.
+  const neck = [
+    { id: 'mento', name: 'Retrazione del mento', secs: 60, cue: 'Seduto dritto, porta il mento indietro come per fare il doppio mento, senza abbassare la testa. Tieni 3 secondi, rilassa, ripeti.' },
+    { id: 'annuire', name: 'Piccolo sì da sdraiato', secs: 60, cue: 'Sdraiato, ginocchia piegate. Fai un sì piccolissimo con la testa appoggiata, come per dirlo sottovoce, e tieni 5 secondi. Lavorano piano i muscoli profondi davanti al collo.' },
+    { id: 'scapole', name: 'Scapole nelle tasche', secs: 60, cue: 'Porta le scapole indietro e in basso, verso le tasche dei pantaloni. Tieni 5 secondi e rilassa. Il collo resta lungo e morbido.' },
+    { id: 'rotazioni', name: 'Rotazioni lente del collo', secs: 40, cue: 'Gira la testa piano a destra e a sinistra, solo fin dove non fa male. Niente cerchi completi.' },
+    { id: 'isoavanti', name: 'Spinta leggera in avanti', secs: 40, cue: 'Mano sulla fronte: spingi la testa contro la mano senza muoverla, forza leggera, 5 secondi. Rilassa e ripeti.' },
+    { id: 'isolato', name: 'Spinta leggera di lato', secs: 50, cue: 'Mano sulla tempia: spingi di lato senza muovere la testa, 5 secondi, forza leggera. A metà cambia lato.' },
+    { id: 'libro', name: 'Apertura del libro', secs: 60, cue: 'Sdraiato su un fianco, ginocchia piegate, braccia avanti unite. Apri il braccio sopra verso l\'altro lato ruotando il busto, lo sguardo segue la mano. A metà cambia lato.' },
+    { id: 'dorso', name: 'Estensione del dorso', secs: 45, cue: 'Seduto, mani dietro la testa, appoggia la parte alta della schiena allo schienale e apri il petto verso l\'alto. Il collo non spinge.' },
+    { id: 'ytw', name: 'Y-T-W a terra lento', secs: 60, cue: 'A pancia in giù, braccia a Y, poi a T, poi a W, sollevandole appena e stringendo le scapole. Fronte appoggiata.' },
+    { id: 'muro', name: 'Scivolate al muro', secs: 45, cue: 'Schiena e braccia al muro a W, fai scivolare le braccia in alto e giù senza staccarle. Mento leggermente indietro.' },
+    { id: 'trapezio', name: 'Allungamento del trapezio', secs: 60, cue: 'Seduto, tieni il bordo della sedia con una mano e porta l\'orecchio opposto verso la spalla. Respira, niente strappi. A metà cambia lato.' },
+    { id: 'elevatore', name: 'Naso verso l\'ascella', secs: 60, cue: 'Gira la testa di 45° e guarda verso l\'ascella, con la mano sulla testa che aiuta appena. Senti allungare dietro il collo. A metà cambia lato.' },
+    { id: 'petto', name: 'Petto al muro', secs: 60, cue: 'Avambraccio al muro o a un palo, ruota piano il busto dall\'altra parte. A metà cambia lato.' },
+  ];
+
+  // Elasticità: 2 volte 30 secondi per lato sui muscoli principali (linee guida ACSM)
+  const flex = [
+    { id: 'femdx', name: 'Femorale destro', secs: 30, cue: 'Tallone destro su un gradino o panchina, gamba tesa, piegati in avanti dalle anche con la schiena lunga.' },
+    { id: 'femsx', name: 'Femorale sinistro', secs: 30, cue: 'Cambia gamba: tallone su un rialzo, schiena lunga, piegati dalle anche.' },
+    { id: 'anchedx', name: 'Flessore anca destro', secs: 30, cue: 'Affondo basso col ginocchio destro a terra, stringi il gluteo e porta il bacino avanti.' },
+    { id: 'anchesx', name: 'Flessore anca sinistro', secs: 30, cue: 'Cambia lato: ginocchio sinistro a terra, gluteo stretto, bacino avanti.' },
+    { id: 'polpdx', name: 'Polpaccio destro', secs: 30, cue: 'Mani al muro, gamba destra dietro tesa, tallone a terra.' },
+    { id: 'polpsx', name: 'Polpaccio sinistro', secs: 30, cue: 'Cambia gamba: tallone a terra, gamba dietro tesa.' },
+    { id: 'glutdx', name: 'Gluteo destro', secs: 30, cue: 'Sdraiato, caviglia destra sul ginocchio sinistro, tira la gamba sinistra verso il petto.' },
+    { id: 'glutsx', name: 'Gluteo sinistro', secs: 30, cue: 'Cambia: caviglia sinistra sul ginocchio destro, tira verso il petto.' },
+    { id: 'petto', name: 'Petto e spalle', secs: 30, cue: 'Intreccia le mani dietro la schiena, allunga le braccia e apri il petto. Spalle basse.' },
+    { id: 'farfalla', name: 'Farfalla', secs: 30, cue: 'Seduto, piante dei piedi unite, ginocchia verso terra. Schiena dritta, puoi spingere piano coi gomiti.' },
+    { id: 'quadx', name: 'Quadricipite destro', secs: 30, cue: 'In piedi, piede destro al sedere, ginocchia vicine, bacino avanti. Appoggiati se serve.' },
+    { id: 'quasx', name: 'Quadricipite sinistro', secs: 30, cue: 'Cambia lato: piede sinistro al sedere.' },
+    { id: 'spalladx', name: 'Spalla destra', secs: 30, cue: 'Porta il braccio destro teso davanti al petto e tienilo con l\'altro avambraccio.' },
+    { id: 'spallasx', name: 'Spalla sinistra', secs: 30, cue: 'Cambia braccio: sinistro teso davanti al petto.' },
+    { id: 'latodx', name: 'Fianco destro', secs: 30, cue: 'Braccio destro sopra la testa, piegati verso sinistra allungando tutto il fianco.' },
+    { id: 'latosx', name: 'Fianco sinistro', secs: 30, cue: 'Braccio sinistro sopra la testa, piegati verso destra.' },
+    { id: 'bambino', name: 'Posizione del bambino', secs: 30, cue: 'Seduto sui talloni, braccia avanti a terra, fronte giù. Respira nella schiena.' },
+  ];
+
   const goals = [
     { id: 'addome', title: 'Addome', desc: 'Core forte: protegge la schiena e aiuta la corsa.', warm: true, rest: 30,
       slots: [{ move: 'core' }, { cardio: 'mountain' }, { move: 'core', off: -1 }, { move: 'glutei' }] },
@@ -328,11 +396,15 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
       slots: ['braccia', 'bacino', 'gattomucca', 'toracica', 'squatprof', 'affrot', '9090', 'spalleparete', 'slanci'].map(m => ({ mob: m })) },
     { id: 'cardio', title: 'Cardio a corpo libero', desc: 'Fiato e calorie quando non puoi uscire a correre.', warm: true, cardio: true,
       slots: ['marcia', 'jack', 'skip', 'squatbraccia', 'mountain', 'pugni', 'burpee'].map(c => ({ cardio: c })) },
+    { id: 'cervicale', title: 'Cervicale', desc: 'Collo e spalle più liberi: muscoli profondi del collo, scapole e dorso. Lento e mai nel dolore.', warm: false, tag: 'Cervicale',
+      slots: ['mento', 'annuire', 'scapole', 'rotazioni', 'isoavanti', 'isolato', 'libro', 'dorso', 'ytw', 'muro', 'trapezio', 'elevatore', 'petto'].map(n => ({ neck: n })) },
+    { id: 'elasticita', title: 'Elasticità', desc: 'I muscoli principali, 2 volte 30 secondi per lato. L\'ideale è ogni giorno.', warm: false, tag: 'Elasticità',
+      slots: flex.flatMap(f => [{ flex: f.id }, { flex: f.id }]) },
     { id: 'scarico', title: 'Scarico', desc: 'Allungamenti lenti e respiro: per sciogliere tensioni dopo una giornata pesante.', warm: false,
       slots: [{ stretch: 'total' }], tailBreath: 'coerenza', tailSecs: 180 },
   ];
 
-  const api = { moves, stretchPost, stretchSessions, breaths, mobility, cardio, goals };
+  const api = { moves, stretchPost, stretchSessions, breaths, mobility, cardio, goals, neck, flex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DATA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -463,6 +535,8 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
       rounds = t.moves.length === MOVES.length ? (early ? 1 : 2) : (early ? 3 : 4);
       title = type === 'circuito' ? 'Solo circuito · ' + t.title.split('· ')[1] : t.title;
     }
+    if (opts.energy === 'stanco') rounds = Math.max(1, rounds - 1);
+    else if (opts.energy === 'carico' && rounds) rounds += 1;
     if (type !== 'circuito') steps = steps.concat(rs);
     else steps.push(...data.mobility.slice(0, 3).map(mobStep));
     steps = steps.concat(circuitSteps(state, data, moves, rounds, equip));
@@ -537,6 +611,9 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
         st = { kind: 'exercise', label: c.name, secs: cardioLv[0], target: cardioLv[0] + '"', note: c.cue }; rest = cardioLv[1];
       } else if (slot.mob) {
         st = mobStep(data.mobility.find(x => x.id === slot.mob));
+      } else if (slot.neck || slot.flex) {
+        st = mobStep(slot.neck ? data.neck.find(x => x.id === slot.neck) : data.flex.find(x => x.id === slot.flex));
+        if (goal.tag) st.tag = goal.tag;
       } else if (slot.stretch) {
         const s = data.stretchSessions.find(x => x.id === slot.stretch);
         st = mobStep(s.items[Math.floor(i / goal.slots.length) % s.items.length]);
@@ -596,17 +673,131 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
     }
     return {
       ...state, runIdx: state.runIdx + step, runEasy, sessionsDone: state.sessionsDone + (circ ? 1 : 0), active: null,
-      log: [...state.log, { t: 'seduta', d: localDate(now), min, type: info.type, moves: info.moves || [] }],
+      log: [...state.log, { t: 'seduta', d: localDate(now), min, type: info.type, moves: info.moves || [], ...(info.runMax ? { runMax: info.runMax } : {}) }],
     };
   }
   function addWalk(state, min, now) {
     return { ...state, log: [...state.log, { t: 'cammino', d: localDate(now), min }] };
   }
 
+
+  // ---- peso ----
+  function addWeight(state, kg, now) {
+    const v = typeof kg === 'number' ? kg : parseFloat(String(kg).replace(',', '.'));
+    if (!isFinite(v) || v < 30 || v > 300) return state;
+    const d = localDate(now), w = (state.weights || []).filter(x => x.d !== d);
+    w.push({ d, kg: Math.round(v * 10) / 10 }); w.sort((a, b) => (a.d < b.d ? -1 : 1));
+    return { ...state, weights: w };
+  }
+  function weightTrend(ws) {
+    if (!ws || !ws.length) return null;
+    let tr = ws[0].kg; ws.slice(1).forEach(x => { tr = tr * 0.6 + x.kg * 0.4; });
+    const start = ws[0].kg, target = Math.round(start * 0.95 * 10) / 10;
+    const lostPct = (start - tr) / start * 100;
+    return { start, last: ws[ws.length - 1].kg, trend: Math.round(tr * 10) / 10, target, lostPct: Math.round(lostPct * 10) / 10,
+      toTargetPct: Math.max(0, Math.min(100, Math.round((start - tr) / (start - target) * 100))) };
+  }
+
+  // ---- passi (testo dal Comando Rapido di Salute) ----
+  function num(tok, isSteps) {
+    if (isSteps && /^\d{1,3}([.,]\d{3})+$/.test(tok)) return parseInt(tok.replace(/[.,]/g, ''), 10);
+    const v = parseFloat(tok.replace(',', '.'));
+    return isSteps ? Math.round(v) : Math.round(v * 10) / 10;
+  }
+  function parseHealth(text, now) {
+    const out = [], lines = String(text || '').split(/[\n\r|]+/);
+    lines.forEach(line => {
+      let d = null, rest = line;
+      const iso = line.match(/(\d{4})-(\d{2})-(\d{2})/), it = line.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (iso) { d = `${iso[1]}-${iso[2]}-${iso[3]}`; rest = line.replace(iso[0], ' '); }
+      else if (it) { d = `${it[3]}-${pad(+it[2])}-${pad(+it[1])}`; rest = line.replace(it[0], ' '); }
+      if (!d) return;
+      const toks = rest.match(/\d[\d.,]*/g) || [];
+      if (!toks.length) return;
+      const steps = num(toks[0], true);
+      if (!(steps >= 0 && steps < 200000)) return;
+      out.push({ d, steps, km: toks[1] ? num(toks[1], false) : null });
+    });
+    if (!out.length) {
+      const only = String(text || '').trim();
+      if (/^\d[\d.,]*$/.test(only)) out.push({ d: localDate(now), steps: num(only, true), km: null });
+    }
+    return out;
+  }
+  function mergeSteps(state, list) {
+    const st = { ...(state.steps || {}) };
+    list.forEach(x => { st[x.d] = { steps: x.steps, km: x.km }; });
+    const keys = Object.keys(st).sort(); keys.slice(0, Math.max(0, keys.length - 90)).forEach(k => delete st[k]);
+    return { ...state, steps: st };
+  }
+  function stepsWeek(state, now) {
+    const out = [];
+    for (let i = 6; i >= 0; i--) {
+      const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), d = localDate(x), v = (state.steps || {})[d];
+      out.push({ d, steps: v ? v.steps : 0, km: v ? v.km : null, has: !!v });
+    }
+    return out;
+  }
+
+  // ---- forma: indice e test compilati in automatico ----
+  const FLEX_GOALS = ['mobilita', 'scarico', 'cervicale', 'elasticita'];
+  const isFlex = e => e.t === 'stretch' || (e.t === 'libreria' && FLEX_GOALS.includes(e.goal));
+  function since(log, now, days) {
+    const from = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)), to = localDate(now);
+    return (log || []).filter(e => e.d >= from && e.d <= to);
+  }
+  function formaScore(state, data, now) {
+    const strength = MOVES.reduce((a, m) => a + Math.min(1, state.moves[m].level / Math.max(1, data.moves[m].length - 1)), 0) / MOVES.length;
+    const run = Math.min(1, state.runIdx / C25K_LEN);
+    const l28 = since(state.log, now, 28);
+    let consistency = Math.min(1, l28.reduce((a, e) => a + (e.min || 0), 0) / 4 / 150);
+    const wk = stepsWeek(state, now).filter(x => x.has);
+    if (wk.length) consistency = 0.7 * consistency + 0.3 * Math.min(1, wk.reduce((a, x) => a + x.steps, 0) / wk.length / 8000);
+    const flex = Math.min(1, l28.filter(isFlex).length / 8);
+    const score = Math.round(strength * 30 + run * 30 + consistency * 25 + flex * 15);
+    return { score, parts: { strength, run, consistency, flex } };
+  }
+  function autoTest(state, data, now) {
+    const lv = m => data.moves[m][Math.min(state.moves[m].level, data.moves[m].length - 1)];
+    const wk = stepsWeek(state, now).filter(x => x.has);
+    return {
+      runMax: (state.log || []).reduce((a, e) => Math.max(a, e.runMax || 0), 0),
+      legs: lv('gambe').name, push: lv('spinta').name, core: lv('core'), back: lv('schiena').name,
+      stretch4w: since(state.log, now, 28).filter(isFlex).length,
+      stepsAvg: wk.length ? Math.round(wk.reduce((a, x) => a + x.steps, 0) / wk.length) : null,
+    };
+  }
+  function recordForma(state, data, now) {
+    const w = mondayOf(now), score = formaScore(state, data, now).score;
+    const f = (state.forma || []).filter(x => x.w !== w); f.push({ w, score }); f.sort((a, b) => (a.w < b.w ? -1 : 1));
+    return { ...state, forma: f.slice(-52) };
+  }
+
+  // ---- riepilogo della settimana scorsa ----
+  function weekRecap(state, now) {
+    const m = parseD(mondayOf(now));
+    const fromD = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7), toD = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 1);
+    const from = localDate(fromD), to = localDate(toD);
+    const ent = (state.log || []).filter(e => e.d >= from && e.d <= to);
+    const ws = (state.weights || []).filter(x => x.d >= from && x.d <= to);
+    if (!ent.length && !ws.length) return null;
+    const days = Object.entries(state.steps || {}).filter(([d]) => d >= from && d <= to);
+    let weightDelta = null;
+    if (ws.length >= 2) weightDelta = ws[ws.length - 1].kg - ws[0].kg;
+    else if (ws.length === 1) { const prev = (state.weights || []).filter(x => x.d < from).pop(); if (prev) weightDelta = ws[0].kg - prev.kg; }
+    return {
+      from, to, minutes: ent.reduce((a, e) => a + (e.min || 0), 0), sessions: ent.filter(e => e.t === 'seduta').length,
+      stretch: ent.filter(isFlex).length,
+      stepsAvg: days.length ? Math.round(days.reduce((a, [, v]) => a + v.steps, 0) / days.length) : null,
+      weightDelta: weightDelta === null ? null : Math.round(weightDelta * 10) / 10,
+    };
+  }
+
   const api = {
     MOVES, C25K_LEN, c25kRun, defaultState, applyFeedback, buildSession, aerobicMinutes,
     catchUp, localDate, mondayOf, weekMinutes, weekSessions, completeSession, addWalk,
     TYPES, recommend, sessionMoves, libraryWorkout, estSecs, daysBetween,
+    addWeight, weightTrend, parseHealth, mergeSteps, stepsWeek, formaScore, autoTest, recordForma, weekRecap, FLEX_GOALS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
@@ -748,8 +939,114 @@ function render() {
   const h = state.log.slice(-12).reverse();
   $('hist').innerHTML = h.length ? h.map(e => `<li><span>${esc(tname(e))}${e.name && e.t !== 'libreria' ? ': ' + esc(e.name) : e.name ? ': ' + esc(e.name) : ''}<br><span class="mut small">${esc(dlabel(e.d))}</span></span><span class="num">${e.min ? e.min + "'" : e.dur ? esc(e.dur) + "'" : ''}</span></li>`).join('')
     : '<li class="mut">Ancora niente. La prima seduta è la più importante.</li>';
+  renderDaily(now); renderRecap(now); renderForma(now); renderWeight(); renderSteps(now);
   $('bVoice').textContent = { iphone: 'Voce: iPhone', claude: 'Voce: Claude', off: 'Voce: spenta' }[vmode()];
   noteSave();
+}
+
+
+// ---------- v3: ogni giorno, riepilogo, forma, peso, passi ----------
+const fmtN = n => n == null ? '–' : n.toLocaleString('it-IT');
+function spark(vals, cls) {
+  if (vals.length < 2) return '';
+  const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * 100},${28 - ((v - mn) / r) * 24}`).join(' ');
+  return `<svg class="spark ${cls || ''}" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function startLib(goal, mins) {
+  const w = L.libraryWorkout(goal, mins, state, D, { equip: state.lastEquip });
+  openPlayer('libreria', w, 0, w.steps[0].secs, false);
+}
+function renderDaily(now) {
+  const today = L.localDate(now), done = g => state.log.some(e => e.t === 'libreria' && e.goal === g && e.d === today);
+  $('daily').innerHTML = [['cervicale', 'Cervicale', 'collo, scapole, dorso'], ['elasticita', 'Elasticità', 'allungamenti principali']].map(([g, t, d]) =>
+    `<button class="day ${done(g) ? 'ok' : ''}" data-dg="${g}"><b>${t} · 10'</b><span class="small mut">${done(g) ? 'fatto oggi' : d}</span></button>`).join('');
+  $('daily').querySelectorAll('[data-dg]').forEach(b => b.onclick = () => startLib(b.dataset.dg, 10));
+}
+function renderRecap(now) {
+  const r = L.weekRecap(state, now), el = $('recap');
+  if (!r || state.recapSeen === r.from) { el.hidden = true; return; }
+  el.hidden = false;
+  const rows = [[r.minutes + "'", 'minuti di corsa e cammino'], [r.sessions, r.sessions === 1 ? 'seduta' : 'sedute'], [r.stretch, 'allungamenti e cervicale']];
+  if (r.stepsAvg != null) rows.push([fmtN(r.stepsAvg), 'passi al giorno']);
+  if (r.weightDelta != null) rows.push([(r.weightDelta > 0 ? '+' : '') + r.weightDelta.toLocaleString('it-IT') + ' kg', 'peso']);
+  const msg = r.minutes >= 150 ? 'Obiettivo dei 150 minuti raggiunto. Ottimo.' : r.sessions >= 2 ? 'Due sedute fatte: la costanza è quello che conta.' : 'Questa settimana si riparte: anche una seduta e qualche camminata fanno la differenza.';
+  el.innerHTML = `<p class="mut small" style="margin:0">Settimana dal ${esc(dlabel(r.from))} al ${esc(dlabel(r.to))}</p><h2>La tua settimana</h2>
+    <div class="rc">${rows.map(([n, t]) => `<div><span class="num">${esc(n)}</span><span class="small mut">${esc(t)}</span></div>`).join('')}</div>
+    <p style="margin:10px 0 12px">${msg}</p><button class="btn" id="rcOk">Ok, chiudi</button>`;
+  $('rcOk').onclick = () => { state.recapSeen = r.from; save(); render(); };
+}
+function renderForma(now) {
+  const f = L.formaScore(state, D, now), t = L.autoTest(state, D, now), hist = (state.forma || []).map(x => x.score);
+  const prev = (state.forma || []).filter(x => x.w <= L.localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 28))).pop();
+  const delta = prev ? f.score - prev.score : null;
+  const coreTxt = t.core.secs ? `${t.core.name} (${t.core.target})` : t.core.name;
+  const rows = [['Corsa più lunga', t.runMax ? fmt(t.runMax).replace(/:00$/, '') + ' min di fila' : 'ancora da fare'], ['Gambe', t.legs], ['Spinta', t.push], ['Addome', coreTxt], ['Schiena', t.back],
+    ['Allungamenti in 4 settimane', t.stretch4w + (t.stretch4w === 1 ? ' volta' : ' volte')], ['Passi medi', t.stepsAvg != null ? fmtN(t.stepsAvg) + ' al giorno' : 'collega Salute']];
+  const part = (n, v) => `<div class="pp"><span class="small">${n}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div></div>`;
+  $('forma').innerHTML = `<div class="fh"><div><span class="num big">${f.score}</span><span class="mut small"> su 100</span><br><span class="small ${delta > 0 ? 'up' : 'mut'}">${delta == null ? 'Si aggiorna da sola con quello che fai' : (delta >= 0 ? '+' : '') + delta + ' rispetto a 4 settimane fa'}</span></div>${spark(hist, 'tar')}</div>
+    <div class="parts">${part('Forza', f.parts.strength)}${part('Corsa', f.parts.run)}${part('Costanza', f.parts.consistency)}${part('Elasticità', f.parts.flex)}</div>
+    <p class="mut small" style="margin:14px 0 4px">Il tuo test di forma, compilato dall'app</p>
+    <table class="tt">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
+}
+function renderWeight() {
+  const ws = state.weights || [], t = L.weightTrend(ws);
+  $('peso').innerHTML = t ? `<div class="fh"><div><span class="num big">${t.trend.toLocaleString('it-IT')}</span><span class="mut small"> kg di tendenza</span><br>
+      <span class="small ${t.lostPct > 0 ? 'up' : 'mut'}">${t.lostPct > 0 ? '−' + t.lostPct.toLocaleString('it-IT') + '% dall\'inizio' : 'Partenza: ' + t.start.toLocaleString('it-IT') + ' kg'}</span></div>${spark(ws.map(x => x.kg), 'sl')}</div>
+      <p class="small" style="margin:12px 0 4px">Traguardo 5%: <b>${t.target.toLocaleString('it-IT')} kg</b> · ${t.toTargetPct}% della strada</p><div class="bar"><i style="width:${t.toTargetPct}%"></i></div>
+      <p class="mut small">Ultima pesata ${esc(dlabel(ws[ws.length - 1].d))}: ${t.last.toLocaleString('it-IT')} kg. La tendenza smussa gli sbalzi di tutti i giorni.</p>
+      <button class="btn" id="bW">Pesati</button>`
+    : `<p style="margin-top:0">Pesati una volta a settimana, la mattina appena alzato. L'app mostra la tendenza e il traguardo del 5%, il primo traguardo che fa davvero bene alla salute.</p><button class="btn" id="bW">Prima pesata</button>`;
+  $('bW').onclick = weightSheet;
+}
+function weightSheet() {
+  const last = (state.weights || []).slice(-1)[0];
+  sheet(`<h3>Pesata di oggi</h3><p class="mut small">Meglio sempre alla stessa ora, la mattina. Resta solo su questo telefono.</p>
+    <div style="display:flex;gap:10px;align-items:center;margin:14px 0"><input id="kg" type="text" inputmode="decimal" placeholder="${last ? esc(last.kg.toLocaleString('it-IT')) : '85,0'}" style="font:600 28px/1 Barlow,sans-serif;width:140px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><span class="num" style="font-size:24px">kg</span></div>
+    <button class="btn main" id="kgOk">Salva</button><p class="small" id="kgMsg"></p>`);
+  $('kg').focus();
+  $('kgOk').onclick = () => {
+    const before = (state.weights || []).length, prevSame = (state.weights || []).some(x => x.d === L.localDate(new Date()));
+    const ns = L.addWeight(state, $('kg').value, new Date());
+    if (ns === state) { $('kgMsg').textContent = 'Scrivi un peso valido, per esempio 84,6.'; return; }
+    state = ns; save(); render(); closeSheet();
+  };
+}
+function renderSteps(now) {
+  const wk = L.stepsWeek(state, now), today = wk[wk.length - 1], mx = Math.max(10000, ...wk.map(x => x.steps)), any = wk.some(x => x.has);
+  $('passi').innerHTML = (any ? `<div class="fh"><div><span class="num big">${fmtN(today.has ? today.steps : null)}</span><span class="mut small"> passi oggi</span>${today.km ? `<br><span class="small mut">${today.km.toLocaleString('it-IT')} km</span>` : ''}</div></div>
+      <div class="bars">${wk.map(x => `<div><i style="height:${Math.round(x.steps / mx * 100)}%" class="${x.steps >= 8000 ? 'hit' : ''}"></i><span>${DAYS[new Date(...x.d.split('-').map((v, i) => i === 1 ? v - 1 : +v)).getDay()]}</span></div>`).join('')}</div>
+      <p class="mut small">La linea è a 8.000 passi. I passi non contano nei 150 minuti: quelli sono per la camminata veloce.</p>`
+    : `<p style="margin-top:0">I passi arrivano dall'app Salute dell'iPhone tramite un Comando Rapido. Si imposta una volta sola, ci vogliono 5 minuti.</p>`)
+    + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bImp">Importa da Salute</button><button class="btn" id="bHow">${any ? 'Come funziona' : 'Impostalo ora'}</button></div><p class="small" id="impMsg"></p>`;
+  $('bImp').onclick = importSteps; $('bHow').onclick = howSheet;
+}
+function applySteps(text, where) {
+  const list = L.parseHealth(text, new Date());
+  if (!list.length) { $(where).textContent = 'Non trovo passi negli appunti. Hai eseguito il comando "Pista passi"?'; return false; }
+  state = L.mergeSteps(state, list); state = L.recordForma(state, D, new Date()); save(); render();
+  const m = $(where); if (m) m.textContent = `Importati ${list.length} ${list.length === 1 ? 'giorno' : 'giorni'} di passi.`;
+  return true;
+}
+function importSteps() {
+  if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => applySteps(t, 'impMsg'), () => howSheet(true));
+  else howSheet(true);
+}
+function howSheet(pasteFirst) {
+  sheet(`<h3>Passi da Salute</h3>
+    ${pasteFirst === true ? '<p class="small">Non riesco a leggere gli appunti: incolla qui il testo copiato dal comando.</p>' : ''}
+    <textarea id="hp" placeholder="Incolla qui (tieni premuto → Incolla)"></textarea><button class="btn" id="hpOk" style="margin-top:8px">Importa</button><p class="small" id="hpMsg"></p>
+    <p class="mut small">Una volta sola, nell'app <b>Comandi</b> dell'iPhone. I nomi delle voci possono cambiare un po' tra le versioni di iOS.</p>
+    <ol class="how">
+      <li>Tocca <b>+</b> e chiama il comando <b>Pista passi</b>.</li>
+      <li>Aggiungi <b>Trova campioni di salute</b>: tipo <b>Passi</b>, filtro <b>Data inizio è negli ultimi 7 giorni</b>, <b>Raggruppa per: Giorno</b>.</li>
+      <li>Aggiungi <b>Ripeti con ogni elemento</b>. Dentro: <b>Formatta data</b> con la <b>Data inizio</b> dell'elemento, formato personalizzato <b>yyyy-MM-dd</b>, poi <b>Testo</b>: la data formattata, un punto e virgola <b>;</b> e il <b>Valore</b> dell'elemento.</li>
+      <li>Dopo il ripeti aggiungi <b>Combina testo</b> con <b>Nuove righe</b>, poi <b>Copia negli appunti</b>.</li>
+      <li>Facoltativo: <b>Automazione → Ora del giorno</b>, per esempio alle 21:30, <b>Esegui subito</b> → Pista passi.</li>
+      <li>Quando apri Pista tocca <b>Importa da Salute</b>, poi <b>Incolla</b>.</li>
+    </ol>
+    <p class="mut small"><b>Versione semplice</b>, solo i passi di oggi: Trova campioni di salute (Passi, Data inizio è oggi) → Calcola statistiche: Somma → Copia negli appunti.</p>`);
+  $('hpOk').onclick = () => { if (applySteps($('hp').value, 'hpMsg')) setTimeout(closeSheet, 900); };
 }
 
 // ---------- fogli ----------
@@ -776,15 +1073,22 @@ function launch(o) {
   const ses = L.buildSession(state, D, o);
   openPlayer('seduta', ses, 0, ses.steps[0].secs, false);
 }
+let energy = 'normale';
 function startSheet(type, recType) {
-  sheet(`<h3>Dove ti alleni oggi?</h3><p class="mut">Serve per scegliere gli esercizi. Senza attrezzi va benissimo.</p>
+  const E = [['stanco', 'Stanco', 'un giro in meno'], ['normale', 'Normale', 'come previsto'], ['carico', 'Carico', 'un giro in più']];
+  sheet(`<h3>Come ti senti oggi?</h3><p class="mut small">La corsa resta quella del percorso: cambia solo il circuito.</p>
+    <div class="seg dur" id="en">${E.map(([k, t, d]) => `<button data-e="${k}" aria-pressed="${k === energy}"><b>${t}</b><br><span class="small" style="font-weight:400">${d}</span></button>`).join('')}</div>
+    <h3 style="margin-top:20px">Dove ti alleni?</h3><p class="mut">Serve per scegliere gli esercizi. Senza attrezzi va benissimo.</p>
     ${state.sessionsDone === 0 ? '<p class="small">Prima volta: corri piano, il ritmo giusto è quello in cui riesci ancora a parlare. Se non l\'hai già fatto, senti il medico prima di iniziare a correre.</p>' : ''}
     <div class="opts"><button class="opt" data-eq="0"><b>Ovunque, senza niente</b><span class="mut small">Solo corpo libero</span></button>
     <button class="opt" data-eq="1"><b>Parco con panchine o sbarra</b><span class="mut small">Aggiunge squat bulgaro, rematore alla sbarra e simili</span></button></div>
     <p class="mut small" style="margin-top:14px">Durante la seduta tieni il telefono acceso: col lucchetto in alto lo blocchi contro i tocchi in tasca.</p>`);
+  $('sheetIn').querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    energy = b.dataset.e; $('en').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
   $('sheetIn').querySelectorAll('[data-eq]').forEach(b => b.onclick = () => {
     closeSheet(); state.lastEquip = b.dataset.eq === '1';
-    launch({ type, circuitOf: recType || type, equip: state.lastEquip });
+    launch({ type, circuitOf: recType || type, equip: state.lastEquip, energy });
   });
 }
 let libMins = 15;
@@ -859,8 +1163,9 @@ function feedbackSheet(plan, mode) {
   const commit = () => {
     const before = JSON.parse(JSON.stringify(state.moves)), now = new Date();
     state = L.applyFeedback(state, fb, maxLevels);
-    if (lib) state = { ...state, log: [...state.log, { t: 'libreria', d: L.localDate(now), min: aer, dur: Math.round(L.estSecs(plan.steps) / 60), name: plan.title, moves }] };
-    else state = L.completeSession(state, aer, now, { type: plan.type, moves: L.sessionMoves(plan), runFb: hasRun ? runFb : undefined });
+    if (lib) state = { ...state, log: [...state.log, { t: 'libreria', d: L.localDate(now), min: aer, dur: Math.round(L.estSecs(plan.steps) / 60), name: plan.title, moves, goal: plan.goal }] };
+    else state = L.completeSession(state, aer, now, { type: plan.type, moves: L.sessionMoves(plan), runFb: hasRun ? runFb : undefined, runMax: plan.steps.reduce((m, x) => x.kind === 'run' ? Math.max(m, x.secs) : m, 0) });
+    state = L.recordForma(state, D, now);
     save(); render();
     return L.MOVES.filter(m => state.moves[m].level > before[m].level).map(m => `${MOVE_NAMES[m]}: si passa a ${D.moves[m][state.moves[m].level].name}`);
   };
@@ -947,7 +1252,7 @@ function drawStep() {
   const s = cur(), n = P.plan.steps[P.idx + 1];
   $('pl').dataset.k = s.kind;
   const timed = !!s.secs, isBreath = s.kind === 'breath';
-  let kind = KIND[s.kind] + (s.kind === 'exercise' ? ` · giro ${s.round} di ${s.rounds}` : '');
+  let kind = (s.tag || KIND[s.kind]) + (s.kind === 'exercise' && s.round ? ` · giro ${s.round} di ${s.rounds}` : '');
   if (isBreath) kind = `${esc(P.plan.title)} · ${s.cycle} di ${s.cycles}`;
   $('pMid').innerHTML = isBreath
     ? `<div class="plKind">${kind}</div><div class="orb" id="orb"></div><h2 class="plLabel">${esc(s.label)}</h2><div class="num plTarget" id="pT"></div>`
@@ -1038,6 +1343,7 @@ if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'htt
 const local = lsGet();
 if (valid(local)) state = local;
 try { localStorage.setItem(LS + '.t', '1'); localStorage.removeItem(LS + '.t'); where = 'local'; } catch (e) { }
+state = L.recordForma(state, D, new Date());
 render();
 connect();
 if ('speechSynthesis' in window) try { speechSynthesis.onvoiceschanged = () => { voice = null; }; } catch (e) { }

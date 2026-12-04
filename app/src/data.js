@@ -65,6 +65,7 @@
     { name: 'Femorali', secs: 40, cue: 'Gambe tese, piegati in avanti dalle anche con la schiena lunga. Senza molleggiare.' },
     { name: 'Flessore anca destro', secs: 30, cue: 'Affondo basso col ginocchio destro a terra, spingi il bacino avanti.' },
     { name: 'Flessore anca sinistro', secs: 30, cue: 'Cambia lato: ginocchio sinistro a terra, bacino avanti.' },
+    { name: 'Collo: orecchio verso la spalla', secs: 40, cue: 'Seduto o in piedi, spalle basse, porta piano l\'orecchio verso la spalla. A metà cambia lato.' },
     { name: 'Petto al palo o al muro', secs: 30, cue: 'Avambraccio appoggiato a un palo o muro, ruota piano il busto dall\'altra parte. Poi cambia lato a metà.' },
   ];
 
@@ -136,6 +137,45 @@
     { id: 'pugni', name: 'Pugni avanti veloci', cue: 'Gambe semipiegate, pugni rapidi alternati davanti a te. Addome stretto.' },
   ];
 
+
+  // Cervicale: collo profondo, scapole e dorso. Tutto lento, mai nel dolore.
+  const neck = [
+    { id: 'mento', name: 'Retrazione del mento', secs: 60, cue: 'Seduto dritto, porta il mento indietro come per fare il doppio mento, senza abbassare la testa. Tieni 3 secondi, rilassa, ripeti.' },
+    { id: 'annuire', name: 'Piccolo sì da sdraiato', secs: 60, cue: 'Sdraiato, ginocchia piegate. Fai un sì piccolissimo con la testa appoggiata, come per dirlo sottovoce, e tieni 5 secondi. Lavorano piano i muscoli profondi davanti al collo.' },
+    { id: 'scapole', name: 'Scapole nelle tasche', secs: 60, cue: 'Porta le scapole indietro e in basso, verso le tasche dei pantaloni. Tieni 5 secondi e rilassa. Il collo resta lungo e morbido.' },
+    { id: 'rotazioni', name: 'Rotazioni lente del collo', secs: 40, cue: 'Gira la testa piano a destra e a sinistra, solo fin dove non fa male. Niente cerchi completi.' },
+    { id: 'isoavanti', name: 'Spinta leggera in avanti', secs: 40, cue: 'Mano sulla fronte: spingi la testa contro la mano senza muoverla, forza leggera, 5 secondi. Rilassa e ripeti.' },
+    { id: 'isolato', name: 'Spinta leggera di lato', secs: 50, cue: 'Mano sulla tempia: spingi di lato senza muovere la testa, 5 secondi, forza leggera. A metà cambia lato.' },
+    { id: 'libro', name: 'Apertura del libro', secs: 60, cue: 'Sdraiato su un fianco, ginocchia piegate, braccia avanti unite. Apri il braccio sopra verso l\'altro lato ruotando il busto, lo sguardo segue la mano. A metà cambia lato.' },
+    { id: 'dorso', name: 'Estensione del dorso', secs: 45, cue: 'Seduto, mani dietro la testa, appoggia la parte alta della schiena allo schienale e apri il petto verso l\'alto. Il collo non spinge.' },
+    { id: 'ytw', name: 'Y-T-W a terra lento', secs: 60, cue: 'A pancia in giù, braccia a Y, poi a T, poi a W, sollevandole appena e stringendo le scapole. Fronte appoggiata.' },
+    { id: 'muro', name: 'Scivolate al muro', secs: 45, cue: 'Schiena e braccia al muro a W, fai scivolare le braccia in alto e giù senza staccarle. Mento leggermente indietro.' },
+    { id: 'trapezio', name: 'Allungamento del trapezio', secs: 60, cue: 'Seduto, tieni il bordo della sedia con una mano e porta l\'orecchio opposto verso la spalla. Respira, niente strappi. A metà cambia lato.' },
+    { id: 'elevatore', name: 'Naso verso l\'ascella', secs: 60, cue: 'Gira la testa di 45° e guarda verso l\'ascella, con la mano sulla testa che aiuta appena. Senti allungare dietro il collo. A metà cambia lato.' },
+    { id: 'petto', name: 'Petto al muro', secs: 60, cue: 'Avambraccio al muro o a un palo, ruota piano il busto dall\'altra parte. A metà cambia lato.' },
+  ];
+
+  // Elasticità: 2 volte 30 secondi per lato sui muscoli principali (linee guida ACSM)
+  const flex = [
+    { id: 'femdx', name: 'Femorale destro', secs: 30, cue: 'Tallone destro su un gradino o panchina, gamba tesa, piegati in avanti dalle anche con la schiena lunga.' },
+    { id: 'femsx', name: 'Femorale sinistro', secs: 30, cue: 'Cambia gamba: tallone su un rialzo, schiena lunga, piegati dalle anche.' },
+    { id: 'anchedx', name: 'Flessore anca destro', secs: 30, cue: 'Affondo basso col ginocchio destro a terra, stringi il gluteo e porta il bacino avanti.' },
+    { id: 'anchesx', name: 'Flessore anca sinistro', secs: 30, cue: 'Cambia lato: ginocchio sinistro a terra, gluteo stretto, bacino avanti.' },
+    { id: 'polpdx', name: 'Polpaccio destro', secs: 30, cue: 'Mani al muro, gamba destra dietro tesa, tallone a terra.' },
+    { id: 'polpsx', name: 'Polpaccio sinistro', secs: 30, cue: 'Cambia gamba: tallone a terra, gamba dietro tesa.' },
+    { id: 'glutdx', name: 'Gluteo destro', secs: 30, cue: 'Sdraiato, caviglia destra sul ginocchio sinistro, tira la gamba sinistra verso il petto.' },
+    { id: 'glutsx', name: 'Gluteo sinistro', secs: 30, cue: 'Cambia: caviglia sinistra sul ginocchio destro, tira verso il petto.' },
+    { id: 'petto', name: 'Petto e spalle', secs: 30, cue: 'Intreccia le mani dietro la schiena, allunga le braccia e apri il petto. Spalle basse.' },
+    { id: 'farfalla', name: 'Farfalla', secs: 30, cue: 'Seduto, piante dei piedi unite, ginocchia verso terra. Schiena dritta, puoi spingere piano coi gomiti.' },
+    { id: 'quadx', name: 'Quadricipite destro', secs: 30, cue: 'In piedi, piede destro al sedere, ginocchia vicine, bacino avanti. Appoggiati se serve.' },
+    { id: 'quasx', name: 'Quadricipite sinistro', secs: 30, cue: 'Cambia lato: piede sinistro al sedere.' },
+    { id: 'spalladx', name: 'Spalla destra', secs: 30, cue: 'Porta il braccio destro teso davanti al petto e tienilo con l\'altro avambraccio.' },
+    { id: 'spallasx', name: 'Spalla sinistra', secs: 30, cue: 'Cambia braccio: sinistro teso davanti al petto.' },
+    { id: 'latodx', name: 'Fianco destro', secs: 30, cue: 'Braccio destro sopra la testa, piegati verso sinistra allungando tutto il fianco.' },
+    { id: 'latosx', name: 'Fianco sinistro', secs: 30, cue: 'Braccio sinistro sopra la testa, piegati verso destra.' },
+    { id: 'bambino', name: 'Posizione del bambino', secs: 30, cue: 'Seduto sui talloni, braccia avanti a terra, fronte giù. Respira nella schiena.' },
+  ];
+
   const goals = [
     { id: 'addome', title: 'Addome', desc: 'Core forte: protegge la schiena e aiuta la corsa.', warm: true, rest: 30,
       slots: [{ move: 'core' }, { cardio: 'mountain' }, { move: 'core', off: -1 }, { move: 'glutei' }] },
@@ -149,11 +189,15 @@
       slots: ['braccia', 'bacino', 'gattomucca', 'toracica', 'squatprof', 'affrot', '9090', 'spalleparete', 'slanci'].map(m => ({ mob: m })) },
     { id: 'cardio', title: 'Cardio a corpo libero', desc: 'Fiato e calorie quando non puoi uscire a correre.', warm: true, cardio: true,
       slots: ['marcia', 'jack', 'skip', 'squatbraccia', 'mountain', 'pugni', 'burpee'].map(c => ({ cardio: c })) },
+    { id: 'cervicale', title: 'Cervicale', desc: 'Collo e spalle più liberi: muscoli profondi del collo, scapole e dorso. Lento e mai nel dolore.', warm: false, tag: 'Cervicale',
+      slots: ['mento', 'annuire', 'scapole', 'rotazioni', 'isoavanti', 'isolato', 'libro', 'dorso', 'ytw', 'muro', 'trapezio', 'elevatore', 'petto'].map(n => ({ neck: n })) },
+    { id: 'elasticita', title: 'Elasticità', desc: 'I muscoli principali, 2 volte 30 secondi per lato. L\'ideale è ogni giorno.', warm: false, tag: 'Elasticità',
+      slots: flex.flatMap(f => [{ flex: f.id }, { flex: f.id }]) },
     { id: 'scarico', title: 'Scarico', desc: 'Allungamenti lenti e respiro: per sciogliere tensioni dopo una giornata pesante.', warm: false,
       slots: [{ stretch: 'total' }], tailBreath: 'coerenza', tailSecs: 180 },
   ];
 
-  const api = { moves, stretchPost, stretchSessions, breaths, mobility, cardio, goals };
+  const api = { moves, stretchPost, stretchSessions, breaths, mobility, cardio, goals, neck, flex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DATA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

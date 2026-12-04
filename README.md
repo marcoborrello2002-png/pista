@@ -10,6 +10,12 @@ App di allenamento personale, pensata per chi parte da zero: corsa (programma Co
 - **Libreria** di allenamenti mirati da 10, 15 o 20 minuti: addome, gambe e glutei, parte alta, schiena e postura, mobilità, cardio, scarico.
 - **Respirazione** guidata (diaframmatica, coerenza cardiaca, quadrata, sospiro fisiologico, 4-7-8) e **stretching**.
 - **Minuti aerobici** della settimana verso l'obiettivo di 150.
+- **Come ti senti oggi?** Stanco, normale o carico: il circuito si accorcia o si allunga.
+- **Ogni giorno** 10 minuti di **cervicale** (collo profondo, scapole, dorso) o di **elasticità** (2 × 30 secondi per lato sui muscoli principali).
+- **La tua forma**: indice da 0 a 100 e test di forma compilati in automatico da quello che fai.
+- **Peso** settimanale con tendenza e traguardo del 5%.
+- **Passi** dall'app Salute tramite un Comando Rapido (guida dentro l'app).
+- **Riepilogo** della settimana appena finita.
 - Avvisi vocali in italiano, pensati per stare sopra la musica.
 
 I dati restano solo sul telefono (memoria del browser). Fai ogni tanto **Backup dati → Scarica file**.

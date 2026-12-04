@@ -69,6 +69,27 @@ button:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
 .quick button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 2px;display:grid;justify-items:center;gap:4px;font-weight:600;font-size:14px}
 .quick svg{width:28px;height:28px}
 </style>
+<style>
+.recap{margin-bottom:14px;background:var(--sl2);border-color:transparent}
+.recap h2{font-size:26px;margin:2px 0 10px}
+.rc{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+.rc div{display:grid}.rc .num{font-size:26px;color:var(--sl)}
+.daily{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:-12px 0 26px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;display:grid;gap:2px}
+.day.ok{border-color:var(--tar);background:var(--tar2)}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.big{font-size:48px}.up{color:var(--tar);font-weight:600}
+.spark{width:44%;height:44px;flex:none}.spark.tar{color:var(--tar)}.spark.sl{color:var(--sl)}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:14px}
+.pp{display:grid;gap:4px}.pp .bar{grid-column:auto}
+.tt{width:100%;border-collapse:collapse;font-size:15px}.tt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}.tt td:last-child{text-align:right;font-weight:600;padding-left:12px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:120px;margin:14px 0 6px;position:relative;background:linear-gradient(to top,transparent calc(80% - 1px),var(--line) calc(80% - 1px),var(--line) 80%,transparent 80%)}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{display:block;width:70%;background:var(--sl);border-radius:6px 6px 2px 2px;min-height:2px}.bars i.hit{background:var(--tar)}
+.bars span{font-size:12px;color:var(--mut)}
+.how{padding-left:20px;font-size:15px}.how li{margin:6px 0}
+</style>
+<section class="card recap" id="recap" hidden></section>
 <section class="card next" id="next"></section>
 <div class="quick">
   <button id="qLib"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tar)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Libreria</button>
@@ -92,6 +113,13 @@ button:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
 .hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .hist .num{font-size:20px;white-space:nowrap}
 </style>
+<div class="daily" id="daily"></div>
+<h2 class="sec">La tua forma</h2>
+<div class="card" id="forma"></div>
+<h2 class="sec">Peso</h2>
+<div class="card" id="peso"></div>
+<h2 class="sec">Passi</h2>
+<div class="card" id="passi"></div>
 <h2 class="sec">Il percorso di corsa</h2>
 <div class="card"><div id="runTxt"></div><div class="dots" id="dots"></div><p class="mut small" style="margin:6px 0 0">27 uscite dal camminare a 30 minuti di corsa continua, poi si va oltre.</p></div>
 <h2 class="sec">I tuoi livelli</h2>
