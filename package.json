@@ -1,0 +1,10 @@
+{
+  "name": "pista",
+  "private": true,
+  "description": "Pista: app di allenamento personale a corpo libero, corsa, respirazione e stretching",
+  "scripts": {
+    "test": "node --test app/test/*.test.js",
+    "build": "node build.js gh",
+    "build:claude": "node build.js"
+  }
+}

@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c4462d">
+<title>Pista · Allenamento</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pista">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un allenatore calmo e diretto, frasi brevi, mai urlate.
+   IDEA: una pista d'atletica: corsie, linee di gesso, numeri da stadio.
+   PICTURE: l'anello della pista che si riempie con i minuti della settimana.
+   COLOUR and TYPE: tartan rosso, gesso, asfalto; blu ardesia per respiro. Barlow Condensed per i numeri, Barlow per il testo.
+   LAYOUT: una colonna da telefono, sedute in alto, percorso e storico sotto. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ed,#111316);--card:light-dark(#fff,#1a1d21);--ink:light-dark(#16191d,#ecebe6);--mut:light-dark(#62666c,#9a9ea4);--line:light-dark(#e2ded6,#2a2e33);--tar:light-dark(#c4462d,#e0603f);--tar2:light-dark(#f6ddd5,#3a1f19);--sl:light-dark(#2c4a6e,#8fb0d6);--sl2:light-dark(#dfe7f1,#1b2735)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:12px 18px;font-weight:600;background:var(--sl2);color:var(--sl)}
+.btn.main{background:var(--tar);color:#fff;font-size:18px;min-height:56px;width:100%}
+.mut{color:var(--mut)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.top h1{font-size:34px}
+.track{position:relative;margin:4px 0 10px}
+.track svg{width:100%;height:auto;display:block}
+.tcenter{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.tcenter .num{font-size:52px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--card)}
+.chip b{color:var(--tar)}
+</style>
+<header class="top"><h1>Pista</h1><span class="mut small" id="today"></span></header>
+<section class="track" aria-label="Minuti aerobici della settimana">
+  <svg viewBox="0 0 340 190" aria-hidden="true">
+    <rect x="12" y="12" width="316" height="166" rx="83" fill="var(--tar2)"/>
+    <rect x="40" y="40" width="260" height="110" rx="55" fill="var(--bg)"/>
+    <rect x="21" y="21" width="298" height="148" rx="74" fill="none" stroke="var(--card)" stroke-width="1.5" stroke-dasharray="3 5"/>
+    <rect x="31" y="31" width="278" height="128" rx="64" fill="none" stroke="var(--card)" stroke-width="1.5" stroke-dasharray="3 5"/>
+    <path id="ring" d="M170 26H245A69 69 0 0 1 245 164H95A69 69 0 0 1 95 26Z" fill="none" stroke="var(--tar)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray .8s ease"/>
+    <line x1="170" y1="12" x2="170" y2="40" stroke="var(--ink)" stroke-width="2"/>
+  </svg>
+  <div class="tcenter"><span class="num" id="wkMin">0</span><span class="mut small">di 150 minuti questa settimana</span></div>
+</section>
+<div class="chips" id="chips"></div>
+
+<style>
+.next h2{font-size:30px}
+.next .meta{display:grid;gap:4px;margin:10px 0 16px}
+.next .meta div{display:flex;gap:8px;align-items:baseline}
+.next .meta i{font-style:normal;width:8px;height:8px;border-radius:2px;background:var(--tar);flex:none;transform:translateY(-1px)}
+.resume{display:flex;gap:8px;margin-top:8px}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 26px}
+.why{margin:6px 0 0;font-weight:600;color:var(--tar)}
+.startrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.startrow .btn:not(.main){min-height:56px}
+.quick button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 2px;display:grid;justify-items:center;gap:4px;font-weight:600;font-size:14px}
+.quick svg{width:28px;height:28px}
+</style>
+<section class="card next" id="next"></section>
+<div class="quick">
+  <button id="qLib"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tar)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Libreria</button>
+  <button id="qBreath"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sl)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" opacity=".4"/></svg>Respira</button>
+  <button id="qStretch"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sl)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2"/><path d="M4 9l8 1 8-1M12 10v5l-4 6M12 15l4 6"/></svg>Allungati</button>
+  <button id="qWalk"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tar)" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="4.5" r="2"/><path d="M11 21l2-6-3-3 1-4 4 3 3 1M10 12l-3 2"/></svg>Camminata</button>
+</div>
+
+<style>
+.sec{margin:26px 0 10px;font-size:24px}
+.dots{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:8px 0 4px}
+.dots span{aspect-ratio:1;border-radius:50%;border:2px solid var(--line)}
+.dots .done{background:var(--tar);border-color:var(--tar)}
+.dots .cur{border-color:var(--tar);box-shadow:0 0 0 3px var(--tar2)}
+.lv{display:grid;gap:14px}
+.lv .row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 12px;align-items:center}
+.lv .row b{font-weight:600}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;grid-column:2}
+.bar i{display:block;height:100%;background:var(--tar);border-radius:9px}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist .num{font-size:20px;white-space:nowrap}
+</style>
+<h2 class="sec">Il percorso di corsa</h2>
+<div class="card"><div id="runTxt"></div><div class="dots" id="dots"></div><p class="mut small" style="margin:6px 0 0">27 uscite dal camminare a 30 minuti di corsa continua, poi si va oltre.</p></div>
+<h2 class="sec">I tuoi livelli</h2>
+<div class="card lv" id="levels"></div>
+<h2 class="sec">Ultime attività</h2>
+<div class="card"><ul class="hist" id="hist"></ul></div>
+
+<style>
+.foot{margin-top:26px;display:grid;gap:10px}
+.foot .row{display:flex;gap:8px;flex-wrap:wrap}
+#saveNote{font-size:13px}
+textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+</style>
+<section class="foot">
+  <div class="row"><button class="btn" id="bVoice"></button><button class="btn" id="bBackup">Backup dati</button></div>
+  <p class="mut" id="saveNote"></p>
+  <p class="mut small">Consigli generali, non sostituiscono il medico. Se senti dolore al petto, giramenti di testa o fiato che non torna, fermati.</p>
+</section>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(0 0 0 / .45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{font-size:26px;margin-bottom:6px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:2px}
+.opt b{font-size:17px}
+.grid5{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.grid5 button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 0}
+.grid5 .num{font-size:28px;display:block}
+.fb{display:grid;gap:14px;margin:14px 0}
+.seg.dur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.seg.dur button,.fb .seg button{border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:15px}
+.seg.dur button[aria-pressed=true]{background:var(--tar);border-color:var(--tar);color:#fff}
+.eq{display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px}.eq input{width:22px;height:22px;accent-color:var(--tar)}
+.fb .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.fb .seg button{border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:15px}
+.fb .seg button[aria-pressed=true]{background:var(--tar);border-color:var(--tar);color:#fff}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn"></div></div>
+
+<style>
+.pl{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;color:#fff;background:#23272c;padding:max(14px,env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));transition:background .4s}
+.pl.on{display:flex}
+.pl[data-k=run]{background:#b83f28}.pl[data-k=walk]{background:#2c4a6e}.pl[data-k=exercise]{background:#1c1f24}.pl[data-k=rest]{background:#3d434a}.pl[data-k=stretch]{background:#33506b}.pl[data-k=breath]{background:#1f3550}
+.plTop{display:flex;align-items:center;gap:10px}
+.prog{flex:1;height:6px;border-radius:6px;background:rgb(255 255 255 / .2);overflow:hidden}.prog i{display:block;height:100%;background:#fff;width:0}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
+.icon svg{width:24px;height:24px}
+.plMid{flex:1;display:grid;align-content:center;text-align:center;gap:10px;padding:10px 0}
+.plKind{font-size:15px;opacity:.85;letter-spacing:.02em}
+.plLabel{font-size:clamp(34px,10vw,52px)}
+.plBig{font-size:clamp(84px,30vw,150px);line-height:.95;font-variant-numeric:tabular-nums}
+.plTarget{font-size:clamp(40px,12vw,64px)}
+.plNote{font-size:17px;opacity:.92;max-width:34ch;margin:0 auto}
+.plNext{font-size:15px;opacity:.8;text-align:center;margin-bottom:12px}
+.plCtl{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:12px;align-items:center}
+.plCtl .icon{width:64px;height:64px;background:rgb(255 255 255 / .14);border-radius:18px}
+.plCtl .go{min-height:64px;border-radius:18px;background:#fff;color:#16191d;font-weight:700;font-size:20px}
+.orb{width:min(62vw,260px);aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 40% 35%,#cfe0f3,#6f93bd 60%,#3a5a82);transform:scale(.55);box-shadow:0 0 0 14px rgb(255 255 255 / .06),0 0 60px rgb(160 200 240 / .35)}
+.lock{position:absolute;inset:0;background:rgb(0 0 0 / .55);display:none;place-content:center;text-align:center;gap:12px;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none}
+.lock.on{display:grid}
+.lock .hold{width:96px;height:96px;margin:0 auto;border-radius:50%;border:3px solid rgb(255 255 255 / .5);display:grid;place-items:center;background:conic-gradient(#fff var(--p,0%),transparent 0)}
+.lock .hold span{width:84px;height:84px;border-radius:50%;background:#1c1f24;display:grid;place-items:center}
+</style>
+<div class="pl" id="pl" data-k="walk">
+  <div class="plTop">
+    <button class="icon" id="pClose" aria-label="Chiudi e salva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><i id="pProg"></i></div>
+    <button class="icon" id="pLock" aria-label="Blocca lo schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
+  </div>
+  <div class="plMid" id="pMid"></div>
+  <div class="plNext" id="pNext"></div>
+  <div class="plCtl">
+    <button class="icon" id="pBack" aria-label="Indietro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 6h2v12H7zM20 6v12l-9-6z"/></svg></button>
+    <button class="go" id="pGo">Pausa</button>
+    <button class="icon" id="pSkip" aria-label="Salta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 6h2v12h-2zM4 6v12l9-6z"/></svg></button>
+  </div>
+  <div class="lock" id="lock"><div class="hold" id="hold"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span></div><div>Tieni premuto per sbloccare</div></div>
+</div>
+
+<script>// Contenuti: scale di progressione, stretching, respirazione.
+(function (root) {
+  const moves = {
+    gambe: [
+      { name: 'Alzati e siediti', target: '10', reps: 10, cue: 'Da seduto su panchina o sedia, alzati senza aiutarti con le mani e torna giù piano. Piedi larghi come le anche.' },
+      { name: 'Mezzo squat', target: '10', reps: 10, cue: 'Scendi a metà spingendo il sedere indietro, come per sederti. Talloni a terra, petto alto.' },
+      { name: 'Squat completo', target: '12', reps: 12, cue: 'Scendi finché le cosce sono parallele al suolo, ginocchia nella direzione delle punte. Risali spingendo dai talloni.' },
+      { name: 'Affondi indietro', target: '8 per gamba', reps: 8, cue: 'Fai un passo lungo indietro e scendi col ginocchio vicino a terra. Il busto resta dritto. Alterna le gambe.' },
+      { name: 'Squat con pausa', target: '10', reps: 10, cue: 'Squat completo con 3 secondi fermo in basso. Niente rimbalzo: risali con controllo.' },
+      { name: 'Squat bulgaro', target: '8 per gamba', reps: 8, cue: 'Piede dietro appoggiato su una panchina, scendi sulla gamba davanti. Ginocchio sopra il piede.', needsEquip: true,
+        alt: { name: 'Affondi camminati lenti', cue: 'Affondi in avanti camminando, 2 secondi in basso a ogni passo. Busto dritto.' } },
+      { name: 'Squat con salto', target: '10', reps: 10, cue: 'Squat e poi salta in alto. Atterra morbido sugli avampiedi e scendi subito nel prossimo squat.' },
+      { name: 'Pistol assistito', target: '5 per gamba', reps: 5, cue: 'Su una gamba sola, l\'altra tesa avanti. Tieniti a un palo o un albero con una mano e scendi più che puoi.', needsEquip: true,
+        alt: { name: 'Squat su una gamba alla panchina immaginaria', cue: 'Su una gamba, scendi indietro finché riesci a controllare (anche poco) e risali. Braccia avanti per l\'equilibrio.' } },
+    ],
+    spinta: [
+      { name: 'Piegamenti al muro', target: '12', reps: 12, cue: 'Mani al muro all\'altezza delle spalle, corpo dritto come una tavola. Porta il petto al muro e spingi via.' },
+      { name: 'Piegamenti rialzati alti', target: '10', reps: 10, cue: 'Mani su un appoggio all\'altezza della vita (schienale panchina, muretto, tavolo). Corpo dritto, gomiti a 45°.' },
+      { name: 'Piegamenti rialzati bassi', target: '10', reps: 10, cue: 'Mani su un gradino o sulla seduta della panchina. Petto vicino all\'appoggio, addominali stretti.' },
+      { name: 'Piegamenti a terra', target: '8', reps: 8, cue: 'Mani sotto le spalle, corpo dritto dalla testa ai talloni. Scendi finché il petto quasi tocca terra.' },
+      { name: 'Piegamenti lenti', target: '8', reps: 8, cue: '3 secondi per scendere, 1 per salire. Se il bacino cede, fermati.' },
+      { name: 'Piegamenti stretti', target: '8', reps: 8, cue: 'Mani vicine sotto il petto, gomiti lungo i fianchi. Lavorano di più i tricipiti.' },
+      { name: 'Piegamenti piedi rialzati', target: '8', reps: 8, cue: 'Piedi su un gradino o panchina, mani a terra. Corpo dritto, scendi fino quasi a terra.' },
+      { name: 'Piegamenti arciere', target: '5 per lato', reps: 5, cue: 'Mani molto larghe: scendi verso una mano mentre l\'altro braccio resta quasi teso. Alterna i lati.' },
+    ],
+    glutei: [
+      { name: 'Ponte glutei', target: '12', reps: 12, cue: 'Sdraiato, ginocchia piegate. Spingi dai talloni e alza il bacino finché il corpo fa una linea dalle spalle alle ginocchia.' },
+      { name: 'Ponte con pausa', target: '12', reps: 12, cue: 'Come il ponte, ma 2 secondi fermo in alto stringendo i glutei.' },
+      { name: 'Ponte su una gamba', target: '8 per gamba', reps: 8, cue: 'Una gamba tesa in alto, spingi solo col tallone dell\'altra. Il bacino resta dritto.' },
+      { name: 'Hip thrust', target: '12', reps: 12, cue: 'Schiena appoggiata al bordo di una panchina, piedi a terra. Alza il bacino fino a busto orizzontale.', needsEquip: true,
+        alt: { name: 'Ponte con piedi lontani e pausa', cue: 'Ponte con i piedi un po\' più lontani dal sedere, 3 secondi fermo in alto.' } },
+      { name: 'Stacco su una gamba', target: '8 per gamba', reps: 8, cue: 'In piedi su una gamba, piegati in avanti con la schiena dritta mentre l\'altra gamba va indietro. Risali stringendo il gluteo.' },
+      { name: 'Hip thrust su una gamba', target: '8 per gamba', reps: 8, cue: 'Schiena sulla panchina, una sola gamba a terra. Spingi fino a busto orizzontale.', needsEquip: true,
+        alt: { name: 'Ponte su una gamba con pausa', cue: 'Ponte su una gamba con 3 secondi fermo in alto. Bacino sempre dritto.' } },
+    ],
+    core: [
+      { name: 'Dead bug', target: '8 per lato', reps: 8, cue: 'Sdraiato, braccia in alto e ginocchia a 90°. Allunga braccio e gamba opposti tenendo la schiena bassa incollata a terra.' },
+      { name: 'Plank sugli avambracci', target: '20"', secs: 20, cue: 'Gomiti sotto le spalle, corpo dritto. Stringi glutei e pancia, respira normalmente.' },
+      { name: 'Plank', target: '40"', secs: 40, cue: 'Come prima, ma 40 secondi. Se la schiena si inarca, appoggia le ginocchia per gli ultimi secondi.' },
+      { name: 'Plank laterale', target: '25" per lato', secs: 50, cue: 'Su un avambraccio, corpo dritto di fianco, bacino alto. A metà tempo cambia lato.' },
+      { name: 'Hollow raccolto', target: '20"', secs: 20, cue: 'Sdraiato, schiena bassa a terra, spalle e piedi sollevati con ginocchia al petto. Tieni la posizione.' },
+      { name: 'Plank con tocco spalla', target: '10 per lato', reps: 10, cue: 'In plank a braccia tese, tocca la spalla opposta con una mano alla volta senza far ruotare il bacino.' },
+      { name: 'Hollow hold', target: '30"', secs: 30, cue: 'Schiena bassa incollata a terra, braccia sopra la testa e gambe tese sollevate. Corpo a banana.' },
+      { name: 'Hollow rock', target: '15', reps: 15, cue: 'Dalla posizione hollow dondola avanti e indietro senza perdere la forma.' },
+    ],
+    schiena: [
+      { name: 'Superman', target: '10', reps: 10, cue: 'A pancia in giù, alza insieme braccia, petto e gambe di qualche centimetro. 1 secondo su, poi giù piano.' },
+      { name: 'Y-T-W a terra', target: '6 giri', reps: 6, cue: 'A pancia in giù, braccia a Y, poi a T, poi a W, sollevandole ogni volta e stringendo le scapole. Un giro = le tre lettere.' },
+      { name: 'Angeli della neve rovesciati', target: '10', reps: 10, cue: 'A pancia in giù, braccia sollevate: portale dai fianchi sopra la testa ad arco senza toccare terra.' },
+      { name: 'Superman con pausa', target: '10', reps: 10, cue: 'Superman con 3 secondi fermo in alto, scapole strette.' },
+      { name: 'Rematore alla sbarra bassa', target: '8', reps: 8, cue: 'Sotto una sbarra all\'altezza della vita, ginocchia piegate. Tira il petto alla sbarra stringendo le scapole.', needsEquip: true,
+        alt: { name: 'Superman a nuoto', cue: 'A pancia in giù, braccia e gambe sollevate: muovi le braccia come a rana per 1 ripetizione. Lento.' } },
+      { name: 'Rematore a gambe tese', target: '8', reps: 8, cue: 'Come prima ma gambe tese e corpo dritto. Più sei orizzontale, più è duro.', needsEquip: true,
+        alt: { name: 'Y-T-W lento con pausa', cue: 'Y-T-W con 3 secondi fermo in ogni posizione.' } },
+      { name: 'Trazioni negative', target: '5', reps: 5, cue: 'Sali con un salto sopra la sbarra e scendi lentamente in 5 secondi fino a braccia tese.', needsEquip: true,
+        alt: { name: 'Superman lungo', cue: 'Tieni la posizione superman alta 10 secondi a ripetizione, respirando.' } },
+    ],
+  };
+
+  const stretchPost = [
+    { name: 'Polpaccio destro al muro', secs: 30, cue: 'Mani al muro, gamba dietro tesa e tallone a terra. Spingi il bacino verso il muro.' },
+    { name: 'Polpaccio sinistro al muro', secs: 30, cue: 'Cambia gamba: tallone a terra, gamba dietro tesa.' },
+    { name: 'Quadricipite destro', secs: 30, cue: 'In piedi, prendi il piede destro e portalo al sedere. Ginocchia vicine, appoggiati se serve.' },
+    { name: 'Quadricipite sinistro', secs: 30, cue: 'Cambia lato: piede sinistro al sedere, bacino in avanti.' },
+    { name: 'Femorali', secs: 40, cue: 'Gambe tese, piegati in avanti dalle anche con la schiena lunga. Senza molleggiare.' },
+    { name: 'Flessore anca destro', secs: 30, cue: 'Affondo basso col ginocchio destro a terra, spingi il bacino avanti.' },
+    { name: 'Flessore anca sinistro', secs: 30, cue: 'Cambia lato: ginocchio sinistro a terra, bacino avanti.' },
+    { name: 'Petto al palo o al muro', secs: 30, cue: 'Avambraccio appoggiato a un palo o muro, ruota piano il busto dall\'altra parte. Poi cambia lato a metà.' },
+  ];
+
+  const stretchSessions = [
+    { id: 'dopo', title: 'Dopo la corsa', mins: 4, items: stretchPost },
+    { id: 'total', title: 'Total body', mins: 10, items: [
+      { name: 'Rotazioni del collo', secs: 40, cue: 'Lente, metà da un lato e metà dall\'altro. Spalle basse.' },
+      { name: 'Apertura spalle', secs: 40, cue: 'Intreccia le mani dietro la schiena e allunga le braccia aprendo il petto.' },
+      { name: 'Allungamento laterale', secs: 40, cue: 'Braccio sopra la testa, piegati di lato. A metà tempo cambia lato.' },
+      { name: 'Gatto-mucca', secs: 60, cue: 'A quattro zampe: inspira inarcando la schiena, espira arrotondandola. Lento, seguendo il respiro.' },
+      { name: 'Posizione del bambino', secs: 60, cue: 'Seduto sui talloni, braccia avanti a terra, fronte giù. Respira nella schiena.' },
+      ...stretchPost.slice(0, 7),
+      { name: 'Figura 4 a terra', secs: 60, cue: 'Sdraiato, caviglia sul ginocchio opposto, tira la gamba verso il petto. Cambia lato a metà.' },
+    ] },
+    { id: 'schiena', title: 'Schiena e anche', mins: 8, items: [
+      { name: 'Gatto-mucca', secs: 60, cue: 'A quattro zampe, alterna schiena arcuata e arrotondata seguendo il respiro.' },
+      { name: 'Posizione del bambino', secs: 60, cue: 'Seduto sui talloni, braccia avanti, fronte giù. Lascia andare la zona lombare.' },
+      { name: 'Torsione da sdraiato', secs: 60, cue: 'Sdraiato, porta le ginocchia piegate da un lato e lo sguardo dall\'altro. Cambia lato a metà.' },
+      { name: 'Ginocchia al petto', secs: 45, cue: 'Abbraccia le ginocchia e dondola piano a destra e sinistra.' },
+      { name: 'Figura 4 a terra', secs: 60, cue: 'Caviglia sul ginocchio opposto, tira verso il petto. Cambia lato a metà.' },
+      { name: 'Flessore anca destro', secs: 40, cue: 'Affondo basso col ginocchio destro a terra, bacino avanti.' },
+      { name: 'Flessore anca sinistro', secs: 40, cue: 'Cambia lato.' },
+      { name: 'Femorali da sdraiato', secs: 60, cue: 'Sdraiato, una gamba tesa verso l\'alto tenuta dietro la coscia. Cambia a metà.' },
+    ] },
+    { id: 'risveglio', title: 'Risveglio rapido', mins: 4, items: [
+      { name: 'Allungamento verso l\'alto', secs: 30, cue: 'In piedi, braccia in alto, allungati come per toccare il soffitto.' },
+      { name: 'Circonduzioni braccia', secs: 30, cue: 'Cerchi ampi in avanti, poi all\'indietro.' },
+      { name: 'Rotazioni del bacino', secs: 30, cue: 'Mani sui fianchi, cerchi ampi in un senso e poi nell\'altro.' },
+      { name: 'Slanci delle gambe', secs: 40, cue: 'Tenendoti a qualcosa, slancia una gamba avanti e indietro. Cambia a metà.' },
+      { name: 'Piegamento in avanti', secs: 30, cue: 'Ginocchia morbide, lasciati pendere in avanti e rilassa collo e braccia.' },
+      { name: 'Gatto-mucca in piedi', secs: 40, cue: 'Mani sulle ginocchia, alterna schiena arcuata e arrotondata.' },
+    ] },
+  ];
+
+  const breaths = [
+    { id: 'diaframma', title: 'Respirazione diaframmatica', desc: 'La base: respirare con la pancia invece che col petto. Calma e scioglie le tensioni.', cycles: 30,
+      pattern: [{ phase: 'in', secs: 4 }, { phase: 'out', secs: 6 }] },
+    { id: 'coerenza', title: 'Coerenza cardiaca', desc: 'Sei respiri al minuto per 5 minuti. Ottima per scaricare dopo una giornata pesante.', cycles: 30,
+      pattern: [{ phase: 'in', secs: 5 }, { phase: 'out', secs: 5 }] },
+    { id: 'quadrata', title: 'Respirazione quadrata', desc: 'Quattro tempi uguali. Aiuta a concentrarsi e a mantenere la lucidità sotto pressione.', cycles: 15,
+      pattern: [{ phase: 'in', secs: 4 }, { phase: 'hold', secs: 4 }, { phase: 'out', secs: 4 }, { phase: 'hold', secs: 4 }] },
+    { id: 'sospiro', title: 'Sospiro fisiologico', desc: 'Doppia inspirazione dal naso e lunga espirazione dalla bocca. Il modo più rapido per calmarsi.', cycles: 8,
+      pattern: [{ phase: 'in', secs: 2 }, { phase: 'in', secs: 1 }, { phase: 'out', secs: 6 }] },
+    { id: '478', title: '4-7-8 per dormire', desc: 'Inspira 4, trattieni 7, espira 8. Da fare a letto, poche ripetizioni.', cycles: 4,
+      pattern: [{ phase: 'in', secs: 4 }, { phase: 'hold', secs: 7 }, { phase: 'out', secs: 8 }] },
+  ];
+
+
+  // Mobilità: i primi 3 fanno da riscaldamento, 3–5 da chiusura della seduta C
+  const mobility = [
+    { id: 'braccia', name: 'Circonduzioni delle braccia', secs: 40, cue: 'Cerchi ampi in avanti, poi all\'indietro. Spalle lontane dalle orecchie.' },
+    { id: 'bacino', name: 'Rotazioni del bacino', secs: 40, cue: 'Mani sui fianchi, cerchi ampi. A metà cambia verso.' },
+    { id: 'slanci', name: 'Slanci delle gambe', secs: 40, cue: 'Tieniti a qualcosa e slancia una gamba avanti e indietro, morbida. Cambia a metà.' },
+    { id: 'gattomucca', name: 'Gatto-mucca', secs: 45, cue: 'A quattro zampe: inspira inarcando la schiena, espira arrotondandola.' },
+    { id: 'toracica', name: 'Rotazioni del busto a quattro zampe', secs: 50, cue: 'Una mano dietro la testa, porta il gomito verso il cielo e poi verso il braccio a terra. Cambia lato a metà.' },
+    { id: 'squatprof', name: 'Squat profondo tenuto', secs: 40, cue: 'Scendi in squat più in basso che puoi, talloni a terra, gomiti che spingono le ginocchia fuori. Respira.' },
+    { id: 'affrot', name: 'Affondo con rotazione', secs: 50, cue: 'Affondo in avanti, mano a terra, l\'altro braccio ruota verso il cielo. Cambia lato a metà.' },
+    { id: '9090', name: 'Anche 90/90', secs: 50, cue: 'Seduto, una gamba piegata davanti e una di lato, entrambe a 90°. Busto dritto, poi cambia lato a metà.' },
+    { id: 'spalleparete', name: 'Scivolate al muro', secs: 40, cue: 'Schiena e braccia al muro a W, fai scivolare le braccia in alto e giù senza staccarle.' },
+  ];
+
+  const cardio = [
+    { id: 'marcia', name: 'Marcia veloce sul posto', cue: 'Ginocchia alte, braccia che spingono. Ritmo sostenuto ma senza saltare.' },
+    { id: 'jack', name: 'Jumping jack', cue: 'Salta aprendo gambe e braccia, poi chiudi. Senza saltare: un passo laterale alla volta.' },
+    { id: 'skip', name: 'Skip sul posto', cue: 'Corsa sul posto con ginocchia alte, atterra sugli avampiedi.' },
+    { id: 'mountain', name: 'Mountain climber', cue: 'In posizione di piegamento, porta le ginocchia al petto alternandole. Bacino basso.' },
+    { id: 'squatbraccia', name: 'Squat con allungo', cue: 'Squat e risalendo allunga le braccia in alto, sulle punte. Fluido e veloce.' },
+    { id: 'burpee', name: 'Burpee senza salto', cue: 'Mani a terra, piedi indietro in plank, piedi avanti, in piedi. Senza piegamento né salto.' },
+    { id: 'pugni', name: 'Pugni avanti veloci', cue: 'Gambe semipiegate, pugni rapidi alternati davanti a te. Addome stretto.' },
+  ];
+
+  const goals = [
+    { id: 'addome', title: 'Addome', desc: 'Core forte: protegge la schiena e aiuta la corsa.', warm: true, rest: 30,
+      slots: [{ move: 'core' }, { cardio: 'mountain' }, { move: 'core', off: -1 }, { move: 'glutei' }] },
+    { id: 'gambe', title: 'Gambe e glutei', desc: 'La base per correre meglio e salire le scale senza fatica.', warm: true, rest: 35,
+      slots: [{ move: 'gambe' }, { move: 'glutei' }, { cardio: 'squatbraccia' }, { move: 'gambe', off: -1 }] },
+    { id: 'alta', title: 'Parte alta', desc: 'Petto, spalle, braccia e dorso, tutto a corpo libero.', warm: true, rest: 35,
+      slots: [{ move: 'spinta' }, { move: 'schiena' }, { move: 'core' }, { move: 'spinta', off: -1 }] },
+    { id: 'schiena', title: 'Schiena e postura', desc: 'Per chi passa ore seduto o alla guida.', warm: true, rest: 30,
+      slots: [{ move: 'schiena' }, { mob: 'gattomucca' }, { move: 'schiena', off: -1 }, { mob: 'toracica' }, { mob: 'spalleparete' }] },
+    { id: 'mobilita', title: 'Mobilità', desc: 'Articolazioni sciolte, movimenti più liberi.', warm: false,
+      slots: ['braccia', 'bacino', 'gattomucca', 'toracica', 'squatprof', 'affrot', '9090', 'spalleparete', 'slanci'].map(m => ({ mob: m })) },
+    { id: 'cardio', title: 'Cardio a corpo libero', desc: 'Fiato e calorie quando non puoi uscire a correre.', warm: true, cardio: true,
+      slots: ['marcia', 'jack', 'skip', 'squatbraccia', 'mountain', 'pugni', 'burpee'].map(c => ({ cardio: c })) },
+    { id: 'scarico', title: 'Scarico', desc: 'Allungamenti lenti e respiro: per sciogliere tensioni dopo una giornata pesante.', warm: false,
+      slots: [{ stretch: 'total' }], tailBreath: 'coerenza', tailSecs: 180 },
+  ];
+
+  const api = { moves, stretchPost, stretchSessions, breaths, mobility, cardio, goals };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DATA = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Logica pura dell'app: nessun accesso a DOM o storage.
+(function (root) {
+  const MOVES = ['gambe', 'spinta', 'glutei', 'core', 'schiena'];
+  const r = s => ({ kind: 'run', secs: s });
+  const w = s => ({ kind: 'walk', secs: s });
+
+  function alternate(runSecs, walkSecs, times) {
+    const out = [];
+    for (let i = 0; i < times; i++) { if (i) out.push(w(walkSecs)); out.push(r(runSecs)); }
+    return out;
+  }
+  // NHS Couch to 5K: 9 settimane x 3 uscite (blocchi tra riscaldamento e defaticamento)
+  const W3 = [r(90), w(90), r(180), w(180), r(90), w(90), r(180)];
+  const W4 = [r(180), w(90), r(300), w(150), r(180), w(90), r(300)];
+  const C25K = [
+    ...Array(3).fill(alternate(60, 90, 8)),
+    ...Array(3).fill(alternate(90, 120, 6)),
+    W3, W3, W3, W4, W4, W4,
+    [r(300), w(180), r(300), w(180), r(300)], [r(480), w(300), r(480)], [r(1200)],
+    [r(300), w(180), r(480), w(180), r(300)], [r(600), w(180), r(600)], [r(1500)],
+    [r(1500)], [r(1500)], [r(1500)],
+    [r(1680)], [r(1680)], [r(1680)],
+    [r(1800)], [r(1800)], [r(1800)],
+  ];
+  const C25K_LEN = C25K.length; // 27
+
+  function c25kRun(i) {
+    if (i < C25K_LEN) {
+      return { week: Math.floor(i / 3) + 1, run: (i % 3) + 1, blocks: C25K[i].map(b => ({ ...b })) };
+    }
+    // Fase "oltre": uscite pari = corsa continua +1' ogni volta fino a 45', dispari = fartlek
+    const k = i - C25K_LEN;
+    const week = 10 + Math.floor(k / 2), run = (k % 2) + 1;
+    if (k % 2 === 0) {
+      return { week, run, kind: 'continua', blocks: [r(Math.min(1800 + 60 * (k / 2 + 1), 2700))] };
+    }
+    const reps = Math.min(6 + Math.floor(k / 8), 10);
+    const blocks = [{ kind: 'run', secs: 300, pace: 'lento' }];
+    for (let j = 0; j < reps; j++) {
+      blocks.push({ kind: 'run', secs: 60, pace: 'svelto' }, { kind: 'run', secs: 120, pace: 'lento' });
+    }
+    blocks.push({ kind: 'run', secs: 300, pace: 'lento' });
+    return { week, run, kind: 'fartlek', blocks };
+  }
+
+  function defaultState() {
+    const moves = {};
+    MOVES.forEach(m => { moves[m] = { level: 0, score: 0, lastTroppo: false }; });
+    return { v: 1, runIdx: 0, moves, sessionsDone: 0, log: [], active: null };
+  }
+
+  function applyFeedback(state, fb, maxLevels) {
+    const moves = { ...state.moves };
+    for (const m of Object.keys(fb)) {
+      const cur = { ...(moves[m] || { level: 0, score: 0, lastTroppo: false }) };
+      const top = Math.max(0, (maxLevels[m] || 1) - 1);
+      if (fb[m] === 'troppo') {
+        cur.score = 0;
+        if (cur.lastTroppo) { cur.level = Math.max(0, cur.level - 1); cur.lastTroppo = false; }
+        else cur.lastTroppo = true;
+      } else {
+        cur.score += fb[m] === 'facile' ? 2 : 1;
+        cur.lastTroppo = false;
+        if (cur.score >= 2) { cur.level = Math.min(top, cur.level + 1); cur.score = 0; }
+      }
+      moves[m] = cur;
+    }
+    return { ...state, moves };
+  }
+
+  function exerciseStep(move, ex, level, equip) {
+    const use = ex.needsEquip && !equip ? { ...ex, ...ex.alt, needsEquip: false } : ex;
+    const st = { kind: 'exercise', label: use.name, target: use.target, move, level, note: use.cue };
+    if (use.secs) st.secs = use.secs; else st.reps = use.reps;
+    return st;
+  }
+
+  const TYPES = {
+    A: { title: 'Seduta A · gambe e glutei', moves: ['gambe', 'glutei', 'core'] },
+    B: { title: 'Seduta B · parte alta', moves: ['spinta', 'schiena', 'core'] },
+    C: { title: 'Seduta C · tutto il corpo', moves: MOVES },
+  };
+  const runLabelOf = run => run.week <= 9 ? `Corsa: settimana ${run.week}, uscita ${run.run} di 3`
+    : run.kind === 'fartlek' ? 'Corsa: fartlek (cambi di ritmo)' : 'Corsa: continua';
+
+  function runSteps(state) {
+    const run = c25kRun(state.runIdx);
+    const steps = [{ kind: 'walk', secs: 300, label: 'Camminata veloce di riscaldamento' }];
+    run.blocks.forEach(b => steps.push({
+      kind: b.kind, secs: b.secs,
+      label: b.kind === 'walk' ? 'Cammina' : b.pace === 'svelto' ? 'Corri svelto' : b.pace === 'lento' ? 'Corsa tranquilla' : 'Corri',
+    }));
+    steps.push({ kind: 'walk', secs: 300, label: 'Defaticamento: cammina' });
+    return { run, steps };
+  }
+  function circuitSteps(state, data, moves, rounds, equip) {
+    const steps = [];
+    for (let g = 0; g < rounds; g++) {
+      moves.forEach((m, j) => {
+        const ladder = data.moves[m];
+        const level = Math.min(state.moves[m].level, ladder.length - 1);
+        const st = exerciseStep(m, ladder[level], level, equip);
+        st.round = g + 1; st.rounds = rounds;
+        steps.push(st);
+        const last = g === rounds - 1 && j === moves.length - 1;
+        if (!last) steps.push({ kind: 'rest', secs: j === moves.length - 1 ? 60 : 40, label: 'Recupero' });
+      });
+    }
+    return steps;
+  }
+
+  // opts.type: 'A' | 'B' | 'C' | 'corsa' | 'circuito' (con opts.circuitOf); senza type = seduta completa v1
+  function buildSession(state, data, opts) {
+    opts = opts || {};
+    const equip = !!opts.equip, type = opts.type;
+    const { run, steps: rs } = runSteps(state);
+    const early = state.sessionsDone < 8;
+    let steps = [], moves, rounds, title;
+    if (!type) { moves = MOVES; rounds = early ? 2 : 3; title = 'Seduta ' + (state.sessionsDone + 1); }
+    else if (type === 'corsa') { moves = []; rounds = 0; title = 'Solo corsa'; }
+    else {
+      const t = TYPES[type === 'circuito' ? (opts.circuitOf || 'C') : type];
+      moves = t.moves;
+      rounds = t.moves.length === MOVES.length ? (early ? 1 : 2) : (early ? 3 : 4);
+      title = type === 'circuito' ? 'Solo circuito · ' + t.title.split('· ')[1] : t.title;
+    }
+    if (type !== 'circuito') steps = steps.concat(rs);
+    else steps.push(...data.mobility.slice(0, 3).map(mobStep));
+    steps = steps.concat(circuitSteps(state, data, moves, rounds, equip));
+    if (moves.length === MOVES.length && type && data.mobility) steps.push(...data.mobility.slice(3, 6).map(mobStep));
+    data.stretchPost.forEach(s => steps.push({ kind: 'stretch', secs: s.secs, label: s.name, note: s.cue }));
+    return {
+      id: 'S' + (state.sessionsDone + 1), type: type || 'full', title,
+      runLabel: type === 'circuito' ? 'Senza corsa' : runLabelOf(run),
+      rounds, moves, equip, steps,
+    };
+  }
+  const mobStep = i => ({ kind: 'stretch', secs: i.secs, label: i.name, note: i.cue });
+  function sessionMoves(ses) {
+    const out = [];
+    ses.steps.forEach(s => { if (s.kind === 'exercise' && s.move && !out.includes(s.move)) out.push(s.move); });
+    return out;
+  }
+  const estSecs = steps => steps.reduce((a, s) => a + (s.secs || 45), 0);
+
+  // ---- consiglio ----
+  const parseD = d => { const [y, m, g] = d.split('-').map(Number); return new Date(y, m - 1, g); };
+  const daysBetween = (d, now) => Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - parseD(d)) / 864e5);
+  function lastTrained(log, moves) {
+    let last = null;
+    (log || []).forEach(e => { if ((e.moves || []).some(m => moves.includes(m)) && (!last || e.d > last)) last = e.d; });
+    return last;
+  }
+  function recommend(state, now) {
+    const log = state.log || [];
+    const lastC = log.filter(e => e.t === 'seduta' && e.type === 'C').reduce((a, e) => (!a || e.d > a ? e.d : a), null);
+    const cand = [
+      { type: 'A', last: lastTrained(log, ['gambe', 'glutei']), what: 'Gambe e glutei' },
+      { type: 'B', last: lastTrained(log, ['spinta', 'schiena']), what: 'Parte alta' },
+      { type: 'C', last: lastC, what: 'La seduta completa' },
+    ];
+    cand.sort((x, y) => (x.last || '') < (y.last || '') ? -1 : (x.last || '') > (y.last || '') ? 1 : 0);
+    const pick = cand[0];
+    const ago = pick.last ? daysBetween(pick.last, now) : null;
+    const reason = ago === null ? `${pick.what}: non ancora fatta`
+      : `${pick.what}: ultima volta ${ago === 0 ? 'oggi' : ago === 1 ? 'ieri' : ago + ' giorni fa'}`;
+    const recent = log.some(e => e.t === 'seduta' && daysBetween(e.d, now) <= 1 && daysBetween(e.d, now) >= 0);
+    return { type: pick.type, reason, restHint: recent };
+  }
+
+  // ---- libreria ----
+  function libraryWorkout(goalId, mins, state, data, opts) {
+    const equip = !!(opts && opts.equip);
+    const goal = data.goals.find(g => g.id === goalId);
+    const target = mins * 60;
+    const cardioLv = state.runIdx < 9 ? [20, 40] : state.runIdx < 18 ? [30, 30] : [40, 20];
+    const steps = [];
+    if (goal.warm) steps.push(...data.mobility.slice(0, 3).map(mobStep));
+    const tail = [];
+    if (goal.tailBreath) {
+      const b = data.breaths.find(x => x.id === goal.tailBreath);
+      const cyc = Math.max(1, Math.round(goal.tailSecs / b.pattern.reduce((a, p) => a + p.secs, 0)));
+      for (let c = 1; c <= cyc; c++) b.pattern.forEach(p => tail.push({ kind: 'breath', phase: p.phase, secs: p.secs, cycle: c, cycles: cyc,
+        label: { in: 'Inspira', hold: 'Trattieni', out: 'Espira' }[p.phase] }));
+    }
+    let i = 0, round = 1;
+    const room = () => target - estSecs(steps) - estSecs(tail);
+    while (room() > 20 || i === 0) {
+      const slot = goal.slots[i % goal.slots.length];
+      if (i > 0 && i % goal.slots.length === 0) round++;
+      let st, rest = 0;
+      if (slot.move) {
+        const ladder = data.moves[slot.move];
+        const lv = Math.max(0, Math.min(state.moves[slot.move].level + (slot.off || 0), ladder.length - 1));
+        st = exerciseStep(slot.move, ladder[lv], lv, equip); rest = goal.rest || 30;
+      } else if (slot.cardio) {
+        const c = data.cardio.find(x => x.id === slot.cardio);
+        st = { kind: 'exercise', label: c.name, secs: cardioLv[0], target: cardioLv[0] + '"', note: c.cue }; rest = cardioLv[1];
+      } else if (slot.mob) {
+        st = mobStep(data.mobility.find(x => x.id === slot.mob));
+      } else if (slot.stretch) {
+        const s = data.stretchSessions.find(x => x.id === slot.stretch);
+        st = mobStep(s.items[Math.floor(i / goal.slots.length) % s.items.length]);
+      }
+      st.round = round;
+      steps.push(st);
+      if (rest && room() > rest + 20) steps.push({ kind: 'rest', secs: rest, label: 'Recupero' });
+      i++;
+      if (i > 200) break;
+    }
+    if (steps.length && steps[steps.length - 1].kind === 'rest') steps.pop();
+    steps.forEach(s => { if (s.round) s.rounds = round; });
+    const all = steps.concat(tail);
+    const moves = []; all.forEach(s => { if (s.move && !moves.includes(s.move)) moves.push(s.move); });
+    return { title: `${goal.title} · ${mins}'`, goal: goalId, cardio: !!goal.cardio, steps: all, moves };
+  }
+
+  function aerobicMinutes(steps) {
+    return Math.round(steps.filter(s => s.kind === 'run' || s.kind === 'walk').reduce((a, s) => a + s.secs, 0) / 60);
+  }
+
+  function catchUp(steps, idx, remaining, elapsed) {
+    while (idx < steps.length) {
+      if (!steps[idx].secs) return { idx, remaining: null };
+      if (elapsed < remaining) return { idx, remaining: remaining - elapsed };
+      elapsed -= remaining;
+      idx++;
+      if (idx < steps.length) remaining = steps[idx].secs || null;
+    }
+    return { idx, remaining: 0 };
+  }
+
+  const pad = n => String(n).padStart(2, '0');
+  function localDate(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+  function mondayOf(now) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return localDate(d);
+  }
+  function inWeek(log, now) {
+    const from = mondayOf(now), to = localDate(now);
+    return (log || []).filter(e => e.d >= from && e.d <= to);
+  }
+  const weekMinutes = (log, now) => inWeek(log, now).reduce((a, e) => a + (e.min || 0), 0);
+  const weekSessions = (log, now) => inWeek(log, now).filter(e => e.t === 'seduta').length;
+
+  function completeSession(state, min, now, info) {
+    if (!info) return { ...state, runIdx: state.runIdx + 1, sessionsDone: state.sessionsDone + 1, active: null,
+      log: [...state.log, { t: 'seduta', d: localDate(now), min }] };
+    const ran = info.type !== 'circuito', circ = info.type !== 'corsa';
+    // Corsa adattiva: "troppo" ripete l'uscita, due "facile" di fila saltano avanti di una
+    let step = ran ? 1 : 0, runEasy = state.runEasy || 0;
+    if (ran && info.runFb) {
+      if (info.runFb === 'troppo') { step = 0; runEasy = 0; }
+      else if (info.runFb === 'facile') { runEasy++; if (runEasy >= 2) { step = 2; runEasy = 0; } }
+      else runEasy = 0;
+    }
+    return {
+      ...state, runIdx: state.runIdx + step, runEasy, sessionsDone: state.sessionsDone + (circ ? 1 : 0), active: null,
+      log: [...state.log, { t: 'seduta', d: localDate(now), min, type: info.type, moves: info.moves || [] }],
+    };
+  }
+  function addWalk(state, min, now) {
+    return { ...state, log: [...state.log, { t: 'cammino', d: localDate(now), min }] };
+  }
+
+  const api = {
+    MOVES, C25K_LEN, c25kRun, defaultState, applyFeedback, buildSession, aerobicMinutes,
+    catchUp, localDate, mondayOf, weekMinutes, weekSessions, completeSession, addWalk,
+    TYPES, recommend, sessionMoves, libraryWorkout, estSecs, daysBetween,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Logic = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/nosleep/0.12.0/NoSleep.min.js"></script>
+<script>{
+const L = window.Logic, D = window.DATA;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MOVE_NAMES = { gambe: 'Gambe', spinta: 'Spinta', glutei: 'Glutei', core: 'Addome', schiena: 'Schiena' };
+const KIND = { run: 'Corsa', walk: 'Camminata', exercise: 'Esercizio', rest: 'Recupero', stretch: 'Allungamento', breath: 'Respira' };
+const maxLevels = Object.fromEntries(L.MOVES.map(m => [m, D.moves[m].length]));
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const say = s => { const m = Math.floor(s / 60), r = s % 60; const a = m ? (m === 1 ? '1 minuto' : m + ' minuti') : ''; const b = r ? r + ' secondi' : ''; return [a, b].filter(Boolean).join(' e '); };
+const DAYS = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], MON = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const dlabel = d => { const [y, m, g] = d.split('-').map(Number); const x = new Date(y, m - 1, g); return `${DAYS[x.getDay()]} ${g} ${MON[m - 1]}`; };
+
+// ---------- stato e salvataggio ----------
+const LS = 'pista.v1';
+let state = L.defaultState(), ref = null, where = 'mem', writing = false, dirty = false;
+function lsGet() { try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; } }
+function lsSet() { try { localStorage.setItem(LS, JSON.stringify(state)); if (where === 'mem') where = 'local'; return true; } catch (e) { return false; } }
+function valid(s) { return s && typeof s.runIdx === 'number' && s.moves && L.MOVES.every(m => s.moves[m]) && Array.isArray(s.log); }
+async function push() {
+  if (!ref) return;
+  if (writing) { dirty = true; return; }
+  writing = true;
+  try { await ref.set({ json: JSON.stringify(state), savedAt: state.savedAt }); where = 'db'; }
+  catch (e) { if (e && e.code === 'unavailable') setTimeout(push, 1500 + Math.random() * 1000); else ref = null; }
+  writing = false; noteSave();
+  if (dirty) { dirty = false; push(); }
+}
+function save() { state.savedAt = Date.now(); lsSet(); push(); noteSave(); }
+function noteSave() {
+  $('saveNote').textContent = where === 'db' ? 'I progressi sono salvati nel tuo account Claude: li ritrovi su ogni dispositivo.'
+    : where === 'local' ? 'I progressi sono salvati solo su questo telefono. Fai ogni tanto un backup.'
+    : 'Attenzione: il salvataggio non è disponibile qui, i dati si perdono alla chiusura. Usa Backup dati.';
+}
+async function connect() {
+  if (!window.claude || !claude.use) return;
+  claude.use('tts').then(t => { tts = t; render(); }, () => { });
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const id = db && user && await user.id();
+    if (!id) return;
+    const r = db.doc('data/users/' + id + '/state');
+    const snap = await Promise.race([r.get(), new Promise((_, no) => setTimeout(() => no({ code: 'timeout' }), 10000))]);
+    ref = r;
+    let remote = null;
+    if (snap.exists) { try { remote = JSON.parse(snap.data().json); } catch (e) { } }
+    if (valid(remote) && (remote.savedAt || 0) > (state.savedAt || 0)) { state = remote; lsSet(); where = 'db'; render(); }
+    else if (state.savedAt) push(); else where = 'db';
+    noteSave();
+  } catch (e) { noteSave(); }
+}
+
+// ---------- voce, suoni, schermo ----------
+let actx = null, voice = null, wake = null, noSleep = null, wakeOk = false;
+const vmode = () => state.voiceMode || (state.voiceOff ? 'off' : 'iphone');
+let tts = null;
+function audioUnlock() {
+  // "transient": gli avvisi abbassano la musica (Spotify) invece di fermarla, dove iOS lo permette
+  try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch (e) { }
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { }
+}
+function beep(f = 880, d = .12) {
+  if (!actx || vmode() === 'off') return;
+  try { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) { }
+}
+function speak(t) {
+  if (vmode() === 'off') return;
+  if (vmode() === 'claude' && tts) { tts.speak(t, { language: 'it' }).catch(() => iphoneSpeak(t)); return; }
+  iphoneSpeak(t);
+}
+function iphoneSpeak(t) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    if (!voice) { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /^it/i.test(v.lang) && /alice|federica|elsa|google/i.test(v.name)) || vs.find(v => /^it/i.test(v.lang)) || null; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.02;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+function wakeOn() {
+  wakeOk = false;
+  try {
+    if (window.NoSleep) { noSleep = noSleep || new NoSleep(); const p = noSleep.enable(); wakeOk = true; if (p && p.catch) p.catch(() => { wakeOk = false; drawStep(); }); }
+    else if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; wakeOk = true; drawStep(); }).catch(() => { });
+  } catch (e) { wakeOk = false; }
+}
+function wakeOff() { try { noSleep && noSleep.disable(); wake && wake.release(); wake = null; } catch (e) { } }
+
+// ---------- home ----------
+function estMinutes(steps) { return Math.round(steps.reduce((a, s) => a + (s.secs || 45), 0) / 60); }
+function render() {
+  const now = new Date();
+  $('today').textContent = dlabel(L.localDate(now));
+  const wm = L.weekMinutes(state.log, now), ws = L.weekSessions(state.log, now);
+  $('wkMin').textContent = wm;
+  $('ring').setAttribute('stroke-dasharray', `${Math.min(100, wm / 1.5)} 100`); $('ring').style.opacity = wm ? 1 : 0;
+  const run = L.c25kRun(state.runIdx);
+  const walks = state.log.filter(e => e.t === 'cammino' && e.d >= L.mondayOf(now)).reduce((a, e) => a + e.min, 0);
+  $('chips').innerHTML = `<span class="chip">Sedute <b>${ws}</b> di 2–3</span><span class="chip">Corsa <b>${run.week <= 9 ? 'settimana ' + run.week : 'oltre'}</b></span><span class="chip">Camminate <b>${walks}'</b></span>`;
+
+  const nx = $('next');
+  if (state.active) {
+    const a = state.active, st = a.plan.steps[a.idx] || {};
+    nx.innerHTML = `<h2>${esc(a.plan.title)} in corso</h2><div class="meta"><div><i></i>Fermo a: ${esc(st.label)}</div><div><i></i>Passo ${a.idx + 1} di ${a.plan.steps.length}</div></div>
+      <button class="btn main" id="bResume">Riprendi</button><div class="resume"><button class="btn" id="bDrop" style="flex:1">Annulla seduta</button></div>`;
+    $('bResume').onclick = () => openPlayer('seduta', a.plan, a.idx, a.remaining, true);
+    $('bDrop').onclick = e => { if (e.target.dataset.ok) { state.active = null; save(); render(); } else { e.target.dataset.ok = 1; e.target.textContent = 'Tocca ancora per annullare'; } };
+  } else {
+    const rec = L.recommend(state, now), ses = L.buildSession(state, D, { type: rec.type });
+    const names = L.TYPES[rec.type].moves.map(m => MOVE_NAMES[m].toLowerCase()).join(', ');
+    const hint = ws >= 3 ? 'Questa settimana hai già fatto tre sedute: ottimo. Oggi va benissimo anche solo una camminata o la mobilità.'
+      : rec.restHint ? 'Hai fatto una seduta da poco: se ti senti stanco, oggi va bene anche mobilità o una camminata.' : '';
+    nx.innerHTML = `<p class="mut small" style="margin:0 0 4px">Consigliata oggi</p><h2>${esc(ses.title)}</h2>
+      <p class="why">${esc(rec.reason)}</p>
+      <div class="meta"><div><i></i>${esc(ses.runLabel)}</div><div><i></i>Circuito: ${ses.rounds} ${ses.rounds === 1 ? 'giro' : 'giri'} di ${names}</div><div><i></i>Stretching finale · circa ${estMinutes(ses.steps)} minuti</div></div>
+      ${hint ? `<p class="mut small" style="margin:-4px 0 12px">${hint}</p>` : ''}
+      <div class="startrow"><button class="btn main" id="bStart">Inizia</button><button class="btn" id="bChange">Cambia</button></div>`;
+    $('bStart').onclick = () => startSheet(rec.type);
+    $('bChange').onclick = () => changeSheet(rec.type);
+  }
+
+  $('runTxt').innerHTML = state.runIdx < L.C25K_LEN
+    ? `<b>Prossima uscita:</b> settimana ${run.week}, uscita ${run.run} di 3`
+    : `<b>Percorso base completato.</b> Ora: ${run.kind === 'fartlek' ? 'fartlek, cambi di ritmo' : 'corsa continua sempre un po\' più lunga'}`;
+  $('dots').innerHTML = Array.from({ length: L.C25K_LEN }, (_, i) => `<span class="${i < state.runIdx ? 'done' : i === state.runIdx ? 'cur' : ''}"></span>`).join('');
+
+  $('levels').innerHTML = L.MOVES.map(m => {
+    const lv = Math.min(state.moves[m].level, D.moves[m].length - 1), n = D.moves[m].length;
+    return `<div class="row"><b>${MOVE_NAMES[m]}</b><span>${esc(D.moves[m][lv].name)} <span class="mut small">· livello ${lv + 1} di ${n}</span></span><span></span><div class="bar"><i style="width:${((lv + 1) / n) * 100}%"></i></div></div>`;
+  }).join('');
+
+  const names = { seduta: 'Seduta', cammino: 'Camminata', stretch: 'Stretching', respiro: 'Respirazione', libreria: 'Libreria' };
+  const tname = e => e.t === 'seduta' && e.type ? ({ A: 'Seduta A', B: 'Seduta B', C: 'Seduta C', corsa: 'Solo corsa', circuito: 'Solo circuito' }[e.type] || 'Seduta') : (names[e.t] || e.t);
+  const h = state.log.slice(-12).reverse();
+  $('hist').innerHTML = h.length ? h.map(e => `<li><span>${esc(tname(e))}${e.name && e.t !== 'libreria' ? ': ' + esc(e.name) : e.name ? ': ' + esc(e.name) : ''}<br><span class="mut small">${esc(dlabel(e.d))}</span></span><span class="num">${e.min ? e.min + "'" : e.dur ? esc(e.dur) + "'" : ''}</span></li>`).join('')
+    : '<li class="mut">Ancora niente. La prima seduta è la più importante.</li>';
+  $('bVoice').textContent = { iphone: 'Voce: iPhone', claude: 'Voce: Claude', off: 'Voce: spenta' }[vmode()];
+  noteSave();
+}
+
+// ---------- fogli ----------
+function sheet(html) { $('sheetIn').innerHTML = html; $('sheet').classList.add('on'); }
+function closeSheet() { $('sheet').classList.remove('on'); }
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
+
+function changeSheet(recType) {
+  const opts = [
+    ['A', L.TYPES.A.title, 'Corsa + gambe, glutei, addome'],
+    ['B', L.TYPES.B.title, 'Corsa + spinta, schiena, addome'],
+    ['C', L.TYPES.C.title, 'Corsa + un giro di tutto, più mobilità'],
+    ['corsa', 'Solo corsa', 'Riscaldamento, corsa del giorno, stretching'],
+    ['circuito', 'Solo circuito', `Il circuito della ${L.TYPES[recType].title.split(' ·')[0]}, senza correre`],
+  ];
+  sheet(`<h3>Cosa fai oggi?</h3><p class="mut small">La corsa avanza nel percorso solo se la fai. Il consiglio della prossima volta terrà conto della tua scelta.</p>
+    <div class="opts">${opts.map(([k, t, d]) => `<button class="opt" data-t="${k}"><b>${esc(t)}${k === recType ? ' · consigliata' : ''}</b><span class="mut small">${esc(d)}</span></button>`).join('')}
+    <button class="opt" id="toLib"><b>Allenamento mirato dalla libreria</b><span class="mut small">10, 15 o 20 minuti su un obiettivo</span></button></div>`);
+  $('sheetIn').querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'corsa'
+    ? (closeSheet(), launch({ type: 'corsa' })) : startSheet(b.dataset.t, recType));
+  $('toLib').onclick = libSheet;
+}
+function launch(o) {
+  const ses = L.buildSession(state, D, o);
+  openPlayer('seduta', ses, 0, ses.steps[0].secs, false);
+}
+function startSheet(type, recType) {
+  sheet(`<h3>Dove ti alleni oggi?</h3><p class="mut">Serve per scegliere gli esercizi. Senza attrezzi va benissimo.</p>
+    ${state.sessionsDone === 0 ? '<p class="small">Prima volta: corri piano, il ritmo giusto è quello in cui riesci ancora a parlare. Se non l\'hai già fatto, senti il medico prima di iniziare a correre.</p>' : ''}
+    <div class="opts"><button class="opt" data-eq="0"><b>Ovunque, senza niente</b><span class="mut small">Solo corpo libero</span></button>
+    <button class="opt" data-eq="1"><b>Parco con panchine o sbarra</b><span class="mut small">Aggiunge squat bulgaro, rematore alla sbarra e simili</span></button></div>
+    <p class="mut small" style="margin-top:14px">Durante la seduta tieni il telefono acceso: col lucchetto in alto lo blocchi contro i tocchi in tasca.</p>`);
+  $('sheetIn').querySelectorAll('[data-eq]').forEach(b => b.onclick = () => {
+    closeSheet(); state.lastEquip = b.dataset.eq === '1';
+    launch({ type, circuitOf: recType || type, equip: state.lastEquip });
+  });
+}
+let libMins = 15;
+function libSheet() {
+  const draw = () => {
+    sheet(`<h3>Libreria</h3><p class="mut small">Allenamenti mirati, tarati sui tuoi livelli.</p>
+      <div class="seg dur">${[10, 15, 20].map(m => `<button data-d="${m}" aria-pressed="${m === libMins}">${m} minuti</button>`).join('')}</div>
+      <label class="eq"><input type="checkbox" id="libEq" ${state.lastEquip ? 'checked' : ''}> Ho una panchina o una sbarra</label>
+      <div class="opts">${D.goals.map(g => `<button class="opt" data-g="${g.id}"><b>${esc(g.title)}</b><span class="mut small">${esc(g.desc)}</span></button>`).join('')}</div>`);
+    $('sheetIn').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { libMins = +b.dataset.d; draw(); });
+    $('libEq').onchange = e => { state.lastEquip = e.target.checked; };
+    $('sheetIn').querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+      closeSheet(); save();
+      const w = L.libraryWorkout(b.dataset.g, libMins, state, D, { equip: state.lastEquip });
+      openPlayer('libreria', w, 0, w.steps[0].secs, false);
+    });
+  };
+  draw();
+}
+function walkSheet() {
+  sheet(`<h3>Camminata veloce</h3><p class="mut">Quanti minuti? Conta solo il passo svelto, quello che ti fa un po' accelerare il respiro.</p>
+    <div class="grid5">${[10, 15, 20, 30, 45, 60].map(m => `<button data-m="${m}"><span class="num">${m}</span>minuti</button>`).join('')}</div>`);
+  $('sheetIn').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { state = L.addWalk(state, +b.dataset.m, new Date()); save(); render(); closeSheet(); });
+}
+function breathSheet() {
+  sheet(`<h3>Respira</h3><p class="mut small">Seduto o sdraiato. Niente esercizi di respiro in acqua o alla guida.</p><div class="opts">${D.breaths.map(b => {
+    const mins = Math.round(b.cycles * b.pattern.reduce((a, p) => a + p.secs, 0) / 60);
+    return `<button class="opt" data-b="${b.id}"><b>${esc(b.title)} · ${mins || 1}'</b><span class="mut small">${esc(b.desc)}</span></button>`;
+  }).join('')}</div>`);
+  $('sheetIn').querySelectorAll('[data-b]').forEach(el => el.onclick = () => {
+    const b = D.breaths.find(x => x.id === el.dataset.b), steps = [], words = { in: 'Inspira', hold: 'Trattieni', out: 'Espira' };
+    for (let c = 1; c <= b.cycles; c++) b.pattern.forEach((p, i) => steps.push({ kind: 'breath', phase: p.phase, secs: p.secs, cycle: c, cycles: b.cycles,
+      label: p.phase === 'in' && i > 0 && b.pattern[i - 1].phase === 'in' ? 'Ancora dentro' : words[p.phase] }));
+    closeSheet(); openPlayer('breath', { title: b.title, steps }, 0, steps[0].secs, false);
+  });
+}
+function stretchSheet() {
+  sheet(`<h3>Allungati</h3><div class="opts">${D.stretchSessions.map(s => `<button class="opt" data-s="${s.id}"><b>${esc(s.title)} · ${s.mins}'</b><span class="mut small">${s.items.length} posizioni</span></button>`).join('')}</div>`);
+  $('sheetIn').querySelectorAll('[data-s]').forEach(el => el.onclick = () => {
+    const s = D.stretchSessions.find(x => x.id === el.dataset.s);
+    const steps = s.items.map(i => ({ kind: 'stretch', secs: i.secs, label: i.name, note: i.cue }));
+    closeSheet(); openPlayer('stretch', { title: s.title, steps }, 0, steps[0].secs, false);
+  });
+}
+function backupSheet() {
+  sheet(`<h3>Backup dati</h3><p class="mut small">Copia questo testo e tienilo da parte (per esempio in Note). Per ripristinare, incollalo qui e premi Importa.</p>
+    <textarea id="bk">${esc(JSON.stringify(state))}</textarea>
+    <div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="bkCopy">Copia</button><button class="btn" id="bkImp">Importa</button>
+    ${window.claude ? '' : '<button class="btn" id="bkDl">Scarica file</button><label class="btn" style="cursor:pointer">Carica file<input type="file" id="bkFile" accept=".json,application/json" hidden></label>'}
+    <span class="mut small" id="bkMsg" style="align-self:center"></span></div>`);
+  if ($('bkDl')) {
+    $('bkDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
+      a.download = 'pista-backup-' + L.localDate(new Date()) + '.json'; document.body.appendChild(a); a.click(); a.remove(); };
+    $('bkFile').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('bk').value = t; $('bkMsg').textContent = 'File caricato: ora premi Importa.'; }); };
+  }
+  $('bkCopy').onclick = () => { const t = $('bk').value; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('bkMsg').textContent = 'Copiato.', () => { $('bk').select(); $('bkMsg').textContent = 'Seleziona e copia a mano.'; }); };
+  $('bkImp').onclick = e => {
+    let s = null; try { s = JSON.parse($('bk').value); } catch (x) { }
+    if (!valid(s)) { $('bkMsg').textContent = 'Il testo non è un backup valido.'; return; }
+    if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Conferma: sostituisce i dati'; return; }
+    state = s; save(); render(); closeSheet();
+  };
+}
+function feedbackSheet(plan, mode) {
+  const lib = mode === 'libreria', ex = {};
+  plan.steps.filter(x => x.kind === 'exercise' && x.move).forEach(x => { if (!ex[x.move] || x.level === state.moves[x.move].level) ex[x.move] = x.label; });
+  const moves = Object.keys(ex);
+  const fb = Object.fromEntries(moves.map(m => [m, 'giusto']));
+  const hasRun = !lib && plan.steps.some(x => x.kind === 'run');
+  let runFb = 'giusto';
+  const aer = lib ? (plan.cardio ? Math.round(L.estSecs(plan.steps) / 60) : 0) : L.aerobicMinutes(plan.steps);
+  const commit = () => {
+    const before = JSON.parse(JSON.stringify(state.moves)), now = new Date();
+    state = L.applyFeedback(state, fb, maxLevels);
+    if (lib) state = { ...state, log: [...state.log, { t: 'libreria', d: L.localDate(now), min: aer, dur: Math.round(L.estSecs(plan.steps) / 60), name: plan.title, moves }] };
+    else state = L.completeSession(state, aer, now, { type: plan.type, moves: L.sessionMoves(plan), runFb: hasRun ? runFb : undefined });
+    save(); render();
+    return L.MOVES.filter(m => state.moves[m].level > before[m].level).map(m => `${MOVE_NAMES[m]}: si passa a ${D.moves[m][state.moves[m].level].name}`);
+  };
+  if (!moves.length && !hasRun) { // es. mobilità: niente da valutare
+    commit();
+    sheet(`<h3>${lib ? 'Fatto.' : 'Corsa finita. Ottimo lavoro.'}</h3><p>${aer ? `+${aer} minuti di cuore e fiato questa settimana.` : 'Registrato nelle attività.'}</p><button class="btn" id="fbClose">Chiudi</button>`);
+    $('fbClose').onclick = closeSheet; return;
+  }
+  sheet(`<h3>${lib ? 'Allenamento finito.' : 'Seduta finita. Ottimo lavoro.'}</h3><p class="mut">Com'è andato ogni esercizio? Serve per decidere quando salire di livello.</p>
+    <div class="fb">${hasRun ? `<div><b>Corsa</b> <span class="mut small">se è stata troppo dura la ripeti, se è facile due volte vai avanti più in fretta</span><div class="seg" data-m="__run">
+    ${['facile', 'giusto', 'troppo'].map(v => `<button data-v="${v}" aria-pressed="${v === 'giusto'}">${v === 'troppo' ? 'Troppo dura' : v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div>` : ''}${moves.map(m => `<div><b>${MOVE_NAMES[m]}</b> <span class="mut small">${esc(ex[m])}</span><div class="seg" data-m="${m}">
+    ${['facile', 'giusto', 'troppo'].map(v => `<button data-v="${v}" aria-pressed="${v === 'giusto'}">${v === 'troppo' ? 'Troppo duro' : v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div>`).join('')}</div>
+    <button class="btn main" id="fbSave">Salva</button><p class="mut small" id="fbOut"></p>`);
+  $('sheetIn').querySelectorAll('.fb .seg button').forEach(b => b.onclick = () => {
+    const seg = b.parentElement; if (seg.dataset.m === '__run') runFb = b.dataset.v; else fb[seg.dataset.m] = b.dataset.v;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  $('fbSave').onclick = () => {
+    const ups = commit();
+    if (hasRun && runFb === 'troppo') ups.push('Corsa: la prossima volta ripeti la stessa uscita, va benissimo così');
+    $('fbSave').remove();
+    $('fbOut').innerHTML = (ups.length ? '<b>Novità:</b> ' + esc(ups.join('. ')) + '.<br>' : '') + (aer ? `+${aer} minuti di cammino e corsa. ` : '') + '<button class="btn" id="fbClose" style="margin-top:10px">Chiudi</button>';
+    $('fbClose').onclick = closeSheet;
+  };
+}
+
+// ---------- player ----------
+let P = null, timer = null, hiddenAt = 0;
+function openPlayer(mode, plan, idx, remaining, paused) {
+  audioUnlock(); wakeOn();
+  P = { mode, plan, idx, remaining: remaining ?? plan.steps[idx].secs ?? null, paused, endAt: 0, half: false, beeped: -1 };
+  if (!paused && P.remaining) P.endAt = Date.now() + P.remaining * 1000;
+  $('pl').classList.add('on'); document.body.style.overflow = 'hidden';
+  if (!paused) announce(); drawStep(); persist();
+  clearInterval(timer); timer = setInterval(tick, 250);
+}
+function cur() { return P.plan.steps[P.idx]; }
+function announce() {
+  const s = cur(), n = P.plan.steps[P.idx + 1];
+  if (s.kind === 'breath') { speak(s.label); return; }
+  beep(660, .18);
+  const t = s.kind === 'exercise' ? `${s.label}. ${s.secs ? say(s.secs) : s.target}` : s.kind === 'rest' ? `Recupero, ${say(s.secs)}. Poi ${n ? n.label : ''}` : `${s.label}, ${say(s.secs)}`;
+  speak(t);
+}
+function persist() {
+  if (P.mode !== 'seduta') return;
+  const rem = P.paused || !P.endAt ? P.remaining : (P.endAt - Date.now()) / 1000;
+  state.active = { plan: P.plan, idx: P.idx, remaining: rem != null ? Math.max(1, Math.round(rem)) : null };
+  save();
+}
+function go(i, opts = {}) {
+  if (i >= P.plan.steps.length) return finish();
+  P.idx = Math.max(0, i); const s = cur();
+  P.remaining = opts.remaining ?? s.secs ?? null; P.half = false; P.beeped = -1;
+  P.endAt = P.remaining && !P.paused ? Date.now() + P.remaining * 1000 : 0;
+  if (!P.paused) announce();
+  drawStep(); persist();
+}
+function tick() {
+  if (!P || P.paused || !P.endAt) return;
+  const now = Date.now(), left = (P.endAt - now) / 1000, s = cur();
+  if (left <= 0) {
+    const r = L.catchUp(P.plan.steps, P.idx + 1, P.plan.steps[P.idx + 1] ? P.plan.steps[P.idx + 1].secs : 0, -left);
+    return go(r.idx, { remaining: r.remaining });
+  }
+  if (s.kind !== 'breath') {
+    const sec = Math.ceil(left);
+    if (sec <= 3 && sec !== P.beeped) { P.beeped = sec; beep(sec === 1 ? 990 : 880); }
+    if (!P.half && left < s.secs / 2 && s.secs >= 20) {
+      P.half = true;
+      if (/metà/i.test(s.note || '')) speak('Cambia lato');
+      else if (s.kind === 'run' && s.secs >= 300) speak('Metà fatta, continua così');
+    }
+  }
+  updTime(left);
+}
+function updTime(left) {
+  const t = $('pT'); if (t) t.textContent = cur().kind === 'breath' ? Math.ceil(left) : fmt(left);
+  const steps = P.plan.steps, done = steps.slice(0, P.idx).reduce((a, s) => a + (s.secs || 45), 0) + ((cur().secs || 0) - (left || 0));
+  $('pProg').style.width = Math.min(100, 100 * done / steps.reduce((a, s) => a + (s.secs || 45), 0)) + '%';
+}
+function drawStep() {
+  if (!P) return;
+  const s = cur(), n = P.plan.steps[P.idx + 1];
+  $('pl').dataset.k = s.kind;
+  const timed = !!s.secs, isBreath = s.kind === 'breath';
+  let kind = KIND[s.kind] + (s.kind === 'exercise' ? ` · giro ${s.round} di ${s.rounds}` : '');
+  if (isBreath) kind = `${esc(P.plan.title)} · ${s.cycle} di ${s.cycles}`;
+  $('pMid').innerHTML = isBreath
+    ? `<div class="plKind">${kind}</div><div class="orb" id="orb"></div><h2 class="plLabel">${esc(s.label)}</h2><div class="num plTarget" id="pT"></div>`
+    : `<div class="plKind">${esc(kind)}</div><h2 class="plLabel">${esc(s.label)}</h2>
+      ${timed ? '<div class="num plBig" id="pT"></div>' : `<div class="num plTarget">${esc(s.target)}</div><div class="plKind">ripetizioni, con calma e buona tecnica</div>`}
+      ${s.note ? `<p class="plNote">${esc(s.note)}</p>` : ''}
+      ${P.mode === 'seduta' && !wakeOk && (s.kind === 'run' || s.kind === 'walk') ? '<p class="plNote small" style="opacity:.75">Se lo schermo si spegne, al ritorno il tempo viene recuperato. Per la voce continua, metti il blocco automatico su «Mai».</p>' : ''}`;
+  if (isBreath) {
+    const o = $('orb'), sc = s.phase === 'in' ? 1 : s.phase === 'out' ? .55 : null;
+    const prev = P.plan.steps[P.idx - 1];
+    const from = prev ? (prev.phase === 'in' ? 1 : prev.phase === 'out' ? .55 : (P.lastScale || .55)) : .55;
+    o.style.transition = 'none'; o.style.transform = `scale(${from})`;
+    if (sc != null) { void o.offsetWidth; o.style.transition = `transform ${s.secs}s ease-in-out`; o.style.transform = `scale(${sc})`; P.lastScale = sc; }
+    else P.lastScale = from;
+  }
+  $('pNext').textContent = n ? 'Poi: ' + n.label + (n.secs ? ' · ' + fmt(n.secs) : n.target ? ' · ' + n.target : '') : 'Ultimo passo';
+  $('pGo').textContent = !timed && !P.paused ? 'Fatto' : P.paused ? (P.endAt === 0 && P.remaining === (s.secs || null) && P.idx === 0 ? 'Inizia' : 'Riprendi') : 'Pausa';
+  updTime(P.paused || !P.endAt ? P.remaining : (P.endAt - Date.now()) / 1000);
+}
+function finish() {
+  clearInterval(timer); wakeOff();
+  const { mode, plan } = P; P = null;
+  $('pl').classList.remove('on'); document.body.style.overflow = '';
+  const d = L.localDate(new Date()), dur = Math.round(L.estSecs(plan.steps) / 60);
+  if (mode === 'seduta' || mode === 'libreria') { speak(mode === 'seduta' ? 'Seduta finita. Ottimo lavoro.' : 'Allenamento finito. Bravo.'); if (mode === 'seduta') state.active = null; save(); feedbackSheet(plan, mode); }
+  else { speak(mode === 'breath' ? 'Fatto. Torna al respiro normale.' : 'Stretching finito.'); state.log = [...state.log, { t: mode === 'breath' ? 'respiro' : 'stretch', d, min: 0, dur, name: plan.title }]; save(); }
+  render();
+}
+function closePlayer() {
+  if (!P) return;
+  if (!P.paused && P.endAt) { P.remaining = (P.endAt - Date.now()) / 1000; }
+  P.paused = true; persist();
+  clearInterval(timer); wakeOff(); try { speechSynthesis.cancel(); } catch (e) { }
+  P = null; $('pl').classList.remove('on'); document.body.style.overflow = ''; render();
+}
+$('pGo').onclick = () => {
+  if (!P) return; const s = cur();
+  audioUnlock();
+  if (!s.secs && !P.paused) return go(P.idx + 1);
+  if (P.paused) { P.paused = false; if (P.remaining) P.endAt = Date.now() + P.remaining * 1000; wakeOn(); announce(); }
+  else { P.remaining = (P.endAt - Date.now()) / 1000; P.endAt = 0; P.paused = true; try { speechSynthesis.cancel(); } catch (e) { } }
+  drawStep(); persist();
+};
+$('pSkip').onclick = () => P && go(P.idx + 1);
+$('pBack').onclick = () => P && go(P.idx - 1);
+$('pClose').onclick = closePlayer;
+
+// blocco anti-tocco: tieni premuto 1,5 s
+let holdT = null, holdStart = 0;
+$('pLock').onclick = () => $('lock').classList.add('on');
+const lockEl = $('lock');
+const holdEnd = () => { cancelAnimationFrame(holdT); holdT = null; $('hold').style.setProperty('--p', '0%'); };
+lockEl.addEventListener('pointerdown', e => {
+  e.preventDefault(); holdStart = performance.now();
+  const f = () => { const p = Math.min(1, (performance.now() - holdStart) / 1500); $('hold').style.setProperty('--p', p * 100 + '%');
+    if (p >= 1) { holdEnd(); lockEl.classList.remove('on'); } else holdT = requestAnimationFrame(f); };
+  holdT = requestAnimationFrame(f);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => lockEl.addEventListener(ev, holdEnd));
+lockEl.addEventListener('contextmenu', e => e.preventDefault());
+
+// schermo spento o app in background
+document.addEventListener('visibilitychange', () => {
+  if (!P) return;
+  if (document.hidden) { hiddenAt = Date.now(); if (P.mode === 'seduta') persist(); return; }
+  const away = Date.now() - hiddenAt;
+  if (hiddenAt && away > 15 * 60 * 1000 && !P.paused && P.endAt) {
+    // fuori per più di 15 minuti (es. una chiamata): metti in pausa dov'eri
+    P.remaining = Math.max(1, (P.endAt - hiddenAt) / 1000); P.endAt = 0; P.paused = true; drawStep(); persist();
+  } else if (!P.paused && P.endAt) { wakeOn(); tick(); }
+  hiddenAt = 0;
+});
+window.addEventListener('pagehide', () => { if (P && P.mode === 'seduta') persist(); });
+
+$('qWalk').onclick = walkSheet; $('qBreath').onclick = breathSheet; $('qStretch').onclick = stretchSheet;
+$('bBackup').onclick = backupSheet;
+$('bVoice').onclick = () => {
+  const order = tts ? ['iphone', 'claude', 'off'] : ['iphone', 'off'];
+  state.voiceMode = order[(order.indexOf(vmode()) + 1) % order.length]; delete state.voiceOff; save(); render();
+  audioUnlock(); if (state.voiceMode !== 'off') speak('Prova voce. Corri.');
+};
+$('qLib').onclick = libSheet;
+
+// avvio
+if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+}
+const local = lsGet();
+if (valid(local)) state = local;
+try { localStorage.setItem(LS + '.t', '1'); localStorage.removeItem(LS + '.t'); where = 'local'; } catch (e) { }
+render();
+connect();
+if ('speechSynthesis' in window) try { speechSynthesis.onvoiceschanged = () => { voice = null; }; } catch (e) { }
+}
+</script>
+</body>
+</html>
