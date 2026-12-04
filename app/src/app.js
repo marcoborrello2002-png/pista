@@ -209,7 +209,8 @@ function weightSheet() {
 function renderSteps(now) {
   const wk = L.stepsWeek(state, now), today = wk[wk.length - 1], mx = Math.max(10000, ...wk.map(x => x.steps)), any = wk.some(x => x.has);
   $('passi').innerHTML = (any ? `<div class="fh"><div><span class="num big">${fmtN(today.has ? today.steps : null)}</span><span class="mut small"> passi oggi</span>${today.km ? `<br><span class="small mut">${today.km.toLocaleString('it-IT')} km</span>` : ''}</div></div>
-      <div class="bars">${wk.map(x => `<div><i style="height:${Math.round(x.steps / mx * 100)}%" class="${x.steps >= 8000 ? 'hit' : ''}"></i><span>${DAYS[new Date(...x.d.split('-').map((v, i) => i === 1 ? v - 1 : +v)).getDay()]}</span></div>`).join('')}</div>
+      <div class="bars" style="--goal:${Math.round(8000 / mx * 100)}%">${wk.map(x => `<div><i style="height:${Math.round(x.steps / mx * 100)}%" class="${x.steps >= 8000 ? 'hit' : ''}"></i></div>`).join('')}</div>
+      <div class="blabels">${wk.map(x => `<span>${DAYS[new Date(...x.d.split('-').map((v, i) => i === 1 ? v - 1 : +v)).getDay()]}</span>`).join('')}</div>
       <p class="mut small">La linea è a 8.000 passi. I passi non contano nei 150 minuti: quelli sono per la camminata veloce.</p>`
     : `<p style="margin-top:0">I passi arrivano dall'app Salute dell'iPhone tramite un Comando Rapido. Si imposta una volta sola, ci vogliono 5 minuti.</p>`)
     + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bImp">Importa da Salute</button><button class="btn" id="bHow">${any ? 'Come funziona' : 'Impostalo ora'}</button></div><p class="small" id="impMsg"></p>`;
