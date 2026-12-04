@@ -16,6 +16,7 @@ App di allenamento personale, pensata per chi parte da zero: corsa (programma Co
 - **Peso** settimanale con tendenza e traguardo del 5%.
 - **Passi** dall'app Salute tramite un Comando Rapido (guida dentro l'app).
 - **Riepilogo** della settimana appena finita.
+- **Figurine animate** per ogni esercizio, allungamento e per la corsa: mostrano il movimento durante la seduta e, nel recupero, l'esercizio che arriva.
 - Avvisi vocali in italiano, pensati per stare sopra la musica.
 
 I dati restano solo sul telefono (memoria del browser). Fai ogni tanto **Backup dati → Scarica file**.
@@ -27,4 +28,4 @@ Consigli generali, non sostituiscono il parere del medico.
 - `npm run build` — genera il sito in `docs/` (servito da GitHub Pages)
 - `python3 tools/check.py` — prova completa nel browser con Playwright
 
-Il codice sta in `app/src` (`logic.js` logica pura, `data.js` contenuti, `app.js` interfaccia, `index.html` pagina). 
+Il codice sta in `app/src` (`logic.js` logica pura, `data.js` contenuti, `anim.js` motore delle figurine, `anim-data.js` pose degli esercizi, `app.js` interfaccia, `index.html` pagina). `python3 tools/sheet.py` disegna tutte le figurine su fogli di controllo. 

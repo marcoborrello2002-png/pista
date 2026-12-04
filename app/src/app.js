@@ -442,19 +442,30 @@ function updTime(left) {
   const steps = P.plan.steps, done = steps.slice(0, P.idx).reduce((a, s) => a + (s.secs || 45), 0) + ((cur().secs || 0) - (left || 0));
   $('pProg').style.width = Math.min(100, 100 * done / steps.reduce((a, s) => a + (s.secs || 45), 0)) + '%';
 }
+const FIG_BG = { run: '#b83f28', walk: '#2c4a6e', exercise: '#1c1f24', rest: '#3d434a', stretch: '#33506b' };
+let figStop = null;
+function figure(s, n) {
+  // durante il recupero mostra il prossimo esercizio
+  const target = s.kind === 'rest' && n && n.kind === 'exercise' ? n : s;
+  const anim = window.ANIM && window.Fig && s.kind !== 'breath' ? ANIM.forName(target.label) : null;
+  return { anim, cap: target !== s ? 'Prossimo: ' + target.label : '' };
+}
+function stopFig() { if (figStop) { figStop(); figStop = null; } }
 function drawStep() {
   if (!P) return;
-  const s = cur(), n = P.plan.steps[P.idx + 1];
+  const s = cur(), n = P.plan.steps[P.idx + 1], fg = figure(s, n);
   $('pl').dataset.k = s.kind;
   const timed = !!s.secs, isBreath = s.kind === 'breath';
   let kind = (s.tag || KIND[s.kind]) + (s.kind === 'exercise' && s.round ? ` · giro ${s.round} di ${s.rounds}` : '');
   if (isBreath) kind = `${esc(P.plan.title)} · ${s.cycle} di ${s.cycles}`;
   $('pMid').innerHTML = isBreath
     ? `<div class="plKind">${kind}</div><div class="orb" id="orb"></div><h2 class="plLabel">${esc(s.label)}</h2><div class="num plTarget" id="pT"></div>`
-    : `<div class="plKind">${esc(kind)}</div><h2 class="plLabel">${esc(s.label)}</h2>
+    : `${fg.anim ? `<svg class="fig" id="pFig" aria-hidden="true"></svg>${fg.cap ? `<div class="figCap">${esc(fg.cap)}</div>` : ''}` : ''}<div class="plKind">${esc(kind)}</div><h2 class="plLabel">${esc(s.label)}</h2>
       ${timed ? '<div class="num plBig" id="pT"></div>' : `<div class="num plTarget">${esc(s.target)}</div><div class="plKind">ripetizioni, con calma e buona tecnica</div>`}
       ${s.note ? `<p class="plNote">${esc(s.note)}</p>` : ''}
       ${P.mode === 'seduta' && !wakeOk && (s.kind === 'run' || s.kind === 'walk') ? '<p class="plNote small" style="opacity:.75">Se lo schermo si spegne, al ritorno il tempo viene recuperato. Per la voce continua, metti il blocco automatico su «Mai».</p>' : ''}`;
+  stopFig();
+  if (fg.anim && $('pFig')) figStop = Fig.mount($('pFig'), fg.anim, { bg: FIG_BG[s.kind] || '#1c1f24' });
   if (isBreath) {
     const o = $('orb'), sc = s.phase === 'in' ? 1 : s.phase === 'out' ? .55 : null;
     const prev = P.plan.steps[P.idx - 1];
@@ -468,7 +479,7 @@ function drawStep() {
   updTime(P.paused || !P.endAt ? P.remaining : (P.endAt - Date.now()) / 1000);
 }
 function finish() {
-  clearInterval(timer); wakeOff();
+  clearInterval(timer); wakeOff(); stopFig();
   const { mode, plan } = P; P = null;
   $('pl').classList.remove('on'); document.body.style.overflow = '';
   const d = L.localDate(new Date()), dur = Math.round(L.estSecs(plan.steps) / 60);
@@ -480,7 +491,7 @@ function closePlayer() {
   if (!P) return;
   if (!P.paused && P.endAt) { P.remaining = (P.endAt - Date.now()) / 1000; }
   P.paused = true; persist();
-  clearInterval(timer); wakeOff(); try { speechSynthesis.cancel(); } catch (e) { }
+  clearInterval(timer); wakeOff(); stopFig(); try { speechSynthesis.cancel(); } catch (e) { }
   P = null; $('pl').classList.remove('on'); document.body.style.overflow = ''; render();
 }
 $('pGo').onclick = () => {
