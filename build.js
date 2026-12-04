@@ -10,7 +10,9 @@ const out = path.join(__dirname, gh ? 'docs' : 'dist');
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), html);
 if (gh) {
-  const version = require('crypto').createHash('sha1').update(html).digest('hex').slice(0, 8);
+  const h = require('crypto').createHash('sha1').update(html);
+  for (const f of fs.readdirSync(path.join(__dirname, 'app/pwa')).sort()) h.update(fs.readFileSync(path.join(__dirname, 'app/pwa', f)));
+  const version = h.digest('hex').slice(0, 8);
   for (const f of fs.readdirSync(path.join(__dirname, 'app/pwa'))) {
     const p = path.join(__dirname, 'app/pwa', f);
     if (f === 'sw.js') fs.writeFileSync(path.join(out, f), fs.readFileSync(p, 'utf8').replace('__VERSION__', version));
