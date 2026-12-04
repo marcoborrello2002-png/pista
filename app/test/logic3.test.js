@@ -86,3 +86,8 @@ test('completeSession registra la corsa più lunga fatta', () => {
   const s = L.completeSession(L.defaultState(), 30, now, { type: 'corsa', moves: [], runMax: 480 });
   assert.equal(s.log.at(-1).runMax, 480);
 });
+
+test('passi: numeri con migliaia e decimali all\'italiana', () => {
+  const r = L.parseHealth('2026-12-08;12.345,0\n2026-12-09;8421,0\n2026-12-10;9,876.5', now);
+  assert.deepEqual(r.map(x => x.steps), [12345, 8421, 9877]);
+});

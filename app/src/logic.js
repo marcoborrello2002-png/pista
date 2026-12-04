@@ -289,7 +289,10 @@
 
   // ---- passi (testo dal Comando Rapido di Salute) ----
   function num(tok, isSteps) {
+    tok = tok.replace(/[.,]$/, '');
     if (isSteps && /^\d{1,3}([.,]\d{3})+$/.test(tok)) return parseInt(tok.replace(/[.,]/g, ''), 10);
+    if (tok.includes('.') && tok.includes(',')) // 12.345,6 oppure 12,345.6: l'ultimo separatore è il decimale
+      tok = tok.lastIndexOf(',') > tok.lastIndexOf('.') ? tok.replace(/\./g, '').replace(',', '.') : tok.replace(/,/g, '');
     const v = parseFloat(tok.replace(',', '.'));
     return isSteps ? Math.round(v) : Math.round(v * 10) / 10;
   }
