@@ -718,6 +718,8 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
       else if (it) { const y = it[3].length === 2 ? '20' + it[3] : it[3]; d = `${y}-${pad(+it[2])}-${pad(+it[1])}`; rest = line.replace(it[0], ' '); }
       else if (tx) { d = `${tx[3]}-${pad(MESI.indexOf(tx[2]) + 1)}-${pad(+tx[1])}`; rest = line.toLowerCase().replace(tx[0], ' '); }
       if (!d) return;
+      rest = rest.replace(/\b\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?\b/gi, ' '); // via l'ora (es. "12:00")
+      if (rest.includes(';')) rest = rest.slice(rest.indexOf(';') + 1); // il valore viene dopo il punto e virgola
       const toks = rest.match(/\d[\d.,]*/g) || [];
       if (!toks.length) return;
       const steps = num(toks[0], true);

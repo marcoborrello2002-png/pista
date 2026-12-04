@@ -96,3 +96,9 @@ test('passi: date nei formati predefiniti di Comandi (breve e medio)', () => {
   const r = L.parseHealth('04/12/26;8421\n3 dic 2026;7000\n2 dicembre 2026;6000', now);
   assert.deepEqual(r.map(x => [x.d, x.steps]), [['2026-12-04', 8421], ['2026-12-03', 7000], ['2026-12-02', 6000]]);
 });
+
+test('passi: formato reale del Comando Rapido con data breve e ora', () => {
+  const txt = '27/11/26, 12:00; 6150\n28/11/26, 12:00; 7621\n04/12/26, 12:00; 4474';
+  assert.deepEqual(L.parseHealth(txt, now), [
+    { d: '2026-11-27', steps: 6150, km: null }, { d: '2026-11-28', steps: 7621, km: null }, { d: '2026-12-04', steps: 4474, km: null }]);
+});
