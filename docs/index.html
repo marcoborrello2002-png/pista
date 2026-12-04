@@ -711,9 +711,12 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-
     const out = [], lines = String(text || '').split(/[\n\r|]+/);
     lines.forEach(line => {
       let d = null, rest = line;
-      const iso = line.match(/(\d{4})-(\d{2})-(\d{2})/), it = line.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      const iso = line.match(/(\d{4})-(\d{2})-(\d{2})/), it = line.match(/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/);
+      const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+      const tx = line.toLowerCase().match(/(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?\s+(\d{4})/);
       if (iso) { d = `${iso[1]}-${iso[2]}-${iso[3]}`; rest = line.replace(iso[0], ' '); }
-      else if (it) { d = `${it[3]}-${pad(+it[2])}-${pad(+it[1])}`; rest = line.replace(it[0], ' '); }
+      else if (it) { const y = it[3].length === 2 ? '20' + it[3] : it[3]; d = `${y}-${pad(+it[2])}-${pad(+it[1])}`; rest = line.replace(it[0], ' '); }
+      else if (tx) { d = `${tx[3]}-${pad(MESI.indexOf(tx[2]) + 1)}-${pad(+tx[1])}`; rest = line.toLowerCase().replace(tx[0], ' '); }
       if (!d) return;
       const toks = rest.match(/\d[\d.,]*/g) || [];
       if (!toks.length) return;

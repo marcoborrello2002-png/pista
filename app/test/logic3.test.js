@@ -91,3 +91,8 @@ test('passi: numeri con migliaia e decimali all\'italiana', () => {
   const r = L.parseHealth('2026-12-08;12.345,0\n2026-12-09;8421,0\n2026-12-10;9,876.5', now);
   assert.deepEqual(r.map(x => x.steps), [12345, 8421, 9877]);
 });
+
+test('passi: date nei formati predefiniti di Comandi (breve e medio)', () => {
+  const r = L.parseHealth('04/12/26;8421\n3 dic 2026;7000\n2 dicembre 2026;6000', now);
+  assert.deepEqual(r.map(x => [x.d, x.steps]), [['2026-12-04', 8421], ['2026-12-03', 7000], ['2026-12-02', 6000]]);
+});
