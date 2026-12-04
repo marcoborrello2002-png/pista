@@ -1,5 +1,5 @@
 // Pista: funziona anche offline. La pagina viene presa dalla rete quando c'è, altrimenti dalla cache.
-const CACHE = 'pista-vbba675d6';
+const CACHE = 'pista-v90e56a2d';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

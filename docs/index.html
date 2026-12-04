@@ -1352,7 +1352,18 @@ const local = lsGet();
 if (valid(local)) state = local;
 try { localStorage.setItem(LS + '.t', '1'); localStorage.removeItem(LS + '.t'); where = 'local'; } catch (e) { }
 state = L.recordForma(state, D, new Date());
+// Importazione automatica dei passi dall'indirizzo: .../pista/?passi=<testo del Comando Rapido>
+let urlImport = null;
+try {
+  const q = new URLSearchParams(location.search).get('passi');
+  if (q) {
+    const list = L.parseHealth(q, new Date());
+    if (list.length) { state = L.mergeSteps(state, list); state = L.recordForma(state, D, new Date()); save(); urlImport = list.length; }
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+} catch (e) { }
 render();
+if (urlImport) { const m = $('impMsg'); if (m) m.textContent = `Importati in automatico ${urlImport} giorni di passi da Salute.`; }
 connect();
 if ('speechSynthesis' in window) try { speechSynthesis.onvoiceschanged = () => { voice = null; }; } catch (e) { }
 }
